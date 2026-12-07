@@ -14,6 +14,8 @@ import time
 import unittest
 import urllib.request
 
+import yaml
+
 import rclpy
 from ament_index_python.packages import get_package_share_directory
 from nav_msgs.msg import OccupancyGrid
@@ -89,7 +91,10 @@ class StationarySystemTests(unittest.TestCase):
                     return
                 until(lambda: len(source)>5 and processed and maps and transforms)
                 p = next(iter(read_points(processed[-1], field_names=('x','y','z','doppler'))))
-                for actual, expected in zip(p, (2.15, -.24, .39, .4)):
+                # The emulated TI point (x .3, y 2, z .2) is (2, -.3, .2) in radar_link, plus the mount.
+                mount = yaml.safe_load((Path(get_package_share_directory('radar_navigation'))
+                                        / 'config/radar_mount.yaml').read_text())
+                for actual, expected in zip(p, (2.+mount['x'], -.3+mount['y'], .2+mount['z'], .4)):
                     self.assertAlmostEqual(float(actual), expected, places=5)
                 self.assertEqual(processed[-1].header.frame_id, 'base_footprint')
                 self.assertEqual([f.name for f in source[-1].fields], ['x','y','z','velocity','snr','noise'])

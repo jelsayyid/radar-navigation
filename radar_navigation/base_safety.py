@@ -5,8 +5,8 @@ import math
 class BaseLease:
     def __init__(self, actuate=False, command_timeout=.25, enable_timeout=.3,
                  odom_timeout=.3, max_speed=.05, max_turn=.2):
-        if not all(math.isfinite(v) and v>0 for v in (command_timeout,enable_timeout,odom_timeout,max_speed,max_turn)) or max_speed>.10 or max_turn>.35:
-            raise ValueError('Finite positive base leases/limits required; absolute caps 0.10 m/s, 0.35 rad/s')
+        if not all(math.isfinite(v) and v>0 for v in (command_timeout,enable_timeout,odom_timeout,max_speed,max_turn)) or max_speed>.20 or max_turn>.35:
+            raise ValueError('Finite positive base leases/limits required; absolute caps 0.20 m/s, 0.35 rad/s')
         self.actuate = actuate
         self.command_timeout, self.enable_timeout, self.odom_timeout = command_timeout, enable_timeout, odom_timeout
         self.max_speed, self.max_turn = max_speed, max_turn

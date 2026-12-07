@@ -1,11 +1,14 @@
 """Expose radar-facing canonical odometry while retaining native base geometry.
 
-Native ROS odometry/driver are reused. Explicit fixed half-turns connect world
-and body frames; no competing dynamic odometry TF is published here.
+Native ROS odometry/driver are reused. Fixed transforms connect the native and canonical world
+and body frames: half-turns while the radar faced the native rear, identities since it faces
+the native forward (base_coordinates.RADAR_FACES_NATIVE_REAR). No competing dynamic odometry
+TF is published here.
 """
 import copy
 import math
-from .base_coordinates import canonical_pose,canonical_vector,canonical_covariance,canonical_wheels
+from .base_coordinates import (RADAR_FACES_NATIVE_REAR,canonical_pose,canonical_vector,
+                               canonical_covariance,canonical_wheels)
 
 
 def main():
@@ -30,8 +33,9 @@ def main():
             self.create_subscription(Imu,'/base/native_imu_raw',self.imu,10)
             self.static=StaticTransformBroadcaster(self)
             transforms=[]
-            for parent,child,half_turn,z in [('odom','native_odom',True,0.),
-                    ('native_base_footprint','base_footprint',True,0.),
+            flip=RADAR_FACES_NATIVE_REAR
+            for parent,child,half_turn,z in [('odom','native_odom',flip,0.),
+                    ('native_base_footprint','base_footprint',flip,0.),
                     ('base_footprint','base_link',False,.010)]:
                 tr=TransformStamped();tr.header.stamp=self.get_clock().now().to_msg()
                 tr.header.frame_id=parent;tr.child_frame_id=child

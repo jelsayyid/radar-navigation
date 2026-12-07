@@ -34,7 +34,7 @@ class BaseSafetyTests(unittest.TestCase):
             self.assertEqual(gate.output(10),(0.,0.))
 
     def test_invalid_limits(self):
-        for kwargs in [dict(max_speed=.2),dict(max_turn=1),dict(command_timeout=0),dict(max_speed=math.nan)]:
+        for kwargs in [dict(max_speed=.25),dict(max_turn=1),dict(command_timeout=0),dict(max_speed=math.nan)]:
             with self.assertRaises(ValueError):BaseLease(**kwargs)
 
     @unittest.skipUnless(sys.platform.startswith('linux'),'Linux kernel parent-death signal')

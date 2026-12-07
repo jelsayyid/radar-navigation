@@ -61,6 +61,20 @@ rotation, from `base_footprint` to `radar_link`. No mount override or separate T
 command is needed. The ruler survey is accurate only to approximately 1-2 cm;
 angles were visually estimated. Secure and recheck the mount before movement.
 
+## Raw radar through the DCA1000
+
+With the DCA1000EVM attached, the radar's raw I/Q can be streamed instead of its on-chip
+point cloud:
+
+```bash
+ros2 launch radar_navigation dca.launch.py
+```
+
+This publishes every raw frame (`/radar/raw_iq`) and range/Doppler/azimuth spectra with a
+bird's-eye heatmap (`/radar/heatmap`, `/radar/heatmap_grid`) at 10 Hz. It owns the radar's
+command port, so do not run it alongside the stationary launch. Setup, topics and what is not
+yet verified: [DCA1000 streaming](docs/DCA1000_STREAMING.md).
+
 ## Real base odometry and radar control
 
 ```bash
@@ -98,6 +112,8 @@ mapping uses real measurement-time odometry in the drive launch. The
 | Path | Purpose |
 | --- | --- |
 | `radar_navigation/driver/` | Integrated Wenqian hardware driver and packet framing |
+| `radar_navigation/dca/` | DCA1000 raw I/Q streaming driver and NumPy range/Doppler/azimuth processing |
+| `launch/dca.launch.py` | Raw radar streaming: radar mount TF and `dca1000_driver` only |
 | `radar_navigation/` | Cloud conversion, filtering, occupancy, replay and control research |
 | `launch/system.launch.py` | Stationary sensing; one radar TF and serial owner |
 | `launch/drive.launch.py`, `base.launch.py` | Real base/odom, guarded commands and odom-frame radar composition |

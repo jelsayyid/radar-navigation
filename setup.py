@@ -3,7 +3,7 @@ from setuptools import setup, find_packages
 setup(
     name='radar_navigation', version='0.1.0', packages=find_packages(),
     py_modules=['radar_test', 'radar_viewer'],
-    install_requires=['setuptools', 'pyserial==3.5', 'PyYAML'],
+    install_requires=['setuptools', 'pyserial==3.5', 'PyYAML', 'numpy'],
     extras_require={'analysis': ['numpy', 'matplotlib']},
     data_files=[
         ('share/ament_index/resource_index/packages', ['resource/radar_navigation']),
@@ -15,6 +15,7 @@ setup(
     entry_points={'console_scripts': [
         'radar=radar_navigation.cli:main',
         'awr1843_driver=radar_navigation.driver.driver_node:main',
+        'dca1000_driver=radar_navigation.dca.driver_node:main',
         'radar_viewer=radar_viewer:main',
         'radar_node=radar_navigation.ros_node:main',
         'radar_control=radar_navigation.control_node:main',
