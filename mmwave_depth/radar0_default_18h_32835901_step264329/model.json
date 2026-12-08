@@ -1,0 +1,145 @@
+{
+  "description": "mmWave model: raw radar I/Q -> 3-D occupancy -> depth map. Radar-only at inference; the camera only supervised training.",
+  "run": "radar0_default_18h",
+  "job": "32835901",
+  "group": "radar_config_test",
+  "checkpoint": "epoch=9-step=264329.ckpt",
+  "global_step": 264329,
+  "val_loss": 0.30153560638427734,
+  "best_checkpoint": "epoch=4-step=112340.ckpt",
+  "git_rev": "b8dde008c9a6416428c2851a47bf6d4907c0189b",
+  "submitted": "2026-11-10T16:06:52-05:00",
+  "radar_configs": [
+    "default"
+  ],
+  "exported": "2026-11-11T15:17:34",
+  "exporter": "torch 2.12.1+cu130 torch.onnx.export(dynamo=True, opset_version=17)",
+  "input": {
+    "name": "spectrum",
+    "dtype": "float32",
+    "shape": [
+      1,
+      64,
+      2,
+      8,
+      256,
+      2
+    ],
+    "radar": "radar0",
+    "axes": [
+      "batch",
+      "doppler",
+      "elevation",
+      "azimuth",
+      "range",
+      "channel"
+    ],
+    "channels": [
+      "magnitude",
+      "phase"
+    ]
+  },
+  "output": {
+    "name": "occupancy_logits",
+    "dtype": "float32",
+    "shape": [
+      1,
+      64,
+      128,
+      64
+    ],
+    "axes": [
+      "batch",
+      "elevation",
+      "azimuth",
+      "range"
+    ],
+    "occupied_if": "logit > 0",
+    "depth": "first occupied range bin per ray (bin centre), radial distance; no occupied bin = no return"
+  },
+  "preprocessing": {
+    "raw_frame": {
+      "dtype": "int16",
+      "shape": [
+        64,
+        3,
+        4,
+        512
+      ],
+      "layout": "chirp, tx, rx, IIQQ-interleaved samples (as stored in <session>/radar0/iq)"
+    },
+    "rsp": "xwr.rsp.numpy.AWR1843Boost(window=False), no padding; Doppler and angle axes fftshifted",
+    "representation": "xwr.nn.PhaseAngle(scale=1e-6, transform='sqrt'): [sqrt(|S| * 1e-6), angle(S) mod 2pi]"
+  },
+  "grid": {
+    "n_el": 64,
+    "n_az": 128,
+    "n_range": 64,
+    "az_min_rad": -0.8796,
+    "az_max_rad": 0.8796,
+    "el_min_rad": -0.5969,
+    "el_max_rad": 0.5969,
+    "range_bin_m": 0.1728508025407791,
+    "frame": "ZED left camera of the training rig: x right, y down, z forward; az = atan2(x, z), el = atan2(y, z)"
+  },
+  "range_resolution_m": 0.04321270063519478,
+  "doppler_resolution_mps": 0.07893870025873184,
+  "radar_profile": {
+    "name": "A",
+    "device": "AWR1843",
+    "frequency": 77.0,
+    "idle_time": 66.0,
+    "adc_start_time": 5.7,
+    "ramp_end_time": 59.0,
+    "tx_start_time": 1.0,
+    "freq_slope": 67.75,
+    "adc_samples": 256,
+    "sample_rate": 5000,
+    "frame_length": 64,
+    "frame_period": 49.85,
+    "details": "radar_profile.json, radar_profile.cfg"
+  },
+  "selftest": {
+    "sessions": [
+      "default-BLOCK-bectonplaza-A(1)",
+      "default-BLOCK-bectonplaza-A(1)",
+      "default-BLOCK-bectonplaza-A(3)",
+      "default-mason-3-A"
+    ],
+    "test_index": [
+      8204,
+      24612,
+      41020,
+      57428
+    ]
+  },
+  "verification": {
+    "numpy_preprocessing_max_abs_diff": 0.0011548995971679688,
+    "onnxruntime_cpu_vs_pytorch": [
+      {
+        "session": "default-BLOCK-bectonplaza-A(1)",
+        "max_abs_logit_diff": 2.1457672119140625e-05,
+        "occupancy_agreement": 1.0,
+        "first_hit_agreement": 1.0
+      },
+      {
+        "session": "default-BLOCK-bectonplaza-A(1)",
+        "max_abs_logit_diff": 2.288818359375e-05,
+        "occupancy_agreement": 1.0,
+        "first_hit_agreement": 1.0
+      },
+      {
+        "session": "default-BLOCK-bectonplaza-A(3)",
+        "max_abs_logit_diff": 1.6689300537109375e-05,
+        "occupancy_agreement": 1.0,
+        "first_hit_agreement": 1.0
+      },
+      {
+        "session": "default-mason-3-A",
+        "max_abs_logit_diff": 1.4781951904296875e-05,
+        "occupancy_agreement": 1.0,
+        "first_hit_agreement": 1.0
+      }
+    ]
+  }
+}

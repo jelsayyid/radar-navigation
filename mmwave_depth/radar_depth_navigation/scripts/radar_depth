@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# radar_depth: start the learned-depth node (radar_depth_navigation/node.py) in the Python
+# environment that holds the model's packages on top of ROS Humble: numpy 1.26 (Humble's
+# message bindings need numpy 1.x), onnxruntime-gpu and xwr. ROS itself still comes from the
+# sourced workspace. Installed as lib/radar_depth_navigation/radar_depth, so `ros2 run` and launch
+# files find it. See the package README.md for how the environment was made.
+python="${RADAR_DEPTH_PYTHON:-$HOME/mmwave_ros_env/bin/python3}"
+if [ ! -x "$python" ]; then
+    echo "radar_depth: no Python environment at $python. Create it as in" \
+         "the radar_depth_navigation README.md, or point RADAR_DEPTH_PYTHON at one." >&2
+    exit 1
+fi
+exec "$python" -m radar_depth_navigation.node "$@"

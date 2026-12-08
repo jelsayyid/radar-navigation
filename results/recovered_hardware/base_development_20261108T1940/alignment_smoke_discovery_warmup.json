@@ -1,0 +1,94 @@
+{
+  "duration_s": 20.036424075999093,
+  "counts": {
+    "native_odom": 366,
+    "command": 350,
+    "source": 175,
+    "guard": 352,
+    "map": 88,
+    "processed": 174,
+    "odom": 343
+  },
+  "rates": {
+    "native_odom": 20.179445352911532,
+    "command": 19.994152128718742,
+    "source": 9.999644372417052,
+    "guard": 20.171910197883683,
+    "map": 4.9968526645751545,
+    "processed": 10.02161337490047,
+    "odom": 20.08477312682962
+  },
+  "frames": {
+    "native_odom": [
+      [
+        "native_odom",
+        "native_base_footprint"
+      ]
+    ],
+    "odom": [
+      [
+        "odom",
+        "base_footprint"
+      ]
+    ],
+    "source": [
+      [
+        "radar_link",
+        ""
+      ]
+    ],
+    "processed": [
+      [
+        "odom",
+        ""
+      ]
+    ],
+    "map": [
+      [
+        "odom",
+        ""
+      ]
+    ]
+  },
+  "native_canonical_pairs": 343,
+  "max_odom_conversion_error": 0.0,
+  "native_canonical_joint_pairs": 343,
+  "max_joint_conversion_error": 0.0,
+  "tf_odom_comparisons": 343,
+  "max_tf_odom_error": 5.421010862427522e-20,
+  "mount_translation": [
+    0.15,
+    0.06,
+    0.19
+  ],
+  "base_always_zero": true,
+  "guard_dry": true,
+  "publishers": {
+    "/odom": [
+      "base_frame_adapter"
+    ],
+    "/base/native_odom": [
+      "diff_drive_controller"
+    ],
+    "/joint_states": [
+      "base_frame_adapter"
+    ],
+    "/tf": [
+      "robot_state_publisher",
+      "diff_drive_controller"
+    ],
+    "/tf_static": [
+      "robot_state_publisher",
+      "base_frame_adapter",
+      "radar_tf"
+    ],
+    "/base/driver_cmd_vel": [
+      "base_watchdog"
+    ],
+    "/radar/cmd_vel_safe": [
+      "radar_control"
+    ],
+    "/cmd_vel": []
+  },
+  "passed": true
+}

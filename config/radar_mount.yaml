@@ -1,10 +1,14 @@
-# Third/top plate, operator ruler measurements, 2026-11-08.
-# Parent base_footprint; child radar_link. Translation uncertainty +/- 0.01-0.02 m.
-# Angles visually estimated, not measured with an inclinometer.
-# Stationary validation only: plate security for movement is unverified.
+# Since 2026-11-16: radar facing the TurtleBot's own (native) forward, ahead of the wheels and
+# reaching a bit past the front plate; direction confirmed on the floor the same day.
+# Parent base_footprint: stock TurtleBot3 axes (+x forward, +y left), origin on the floor midway
+# between the drive wheels. Child radar_link: antenna centre, +x out of the antennas.
+# Operator measurements 2026-11-16 (tape, ~1 cm): antenna centre ~0.10 m ahead of the wheel
+# axle, ~0.07 m left of the midpoint between the wheels, 0.19 m above the floor.
+# Angles: straight ahead and level (visual).
+# Previous mount (top plate, facing the native rear, flipped axes): radar_mount_top_plate_20261108.yaml
 measured: true
-x: 0.150
-y: 0.060
+x: 0.100
+y: 0.070
 z: 0.190
 roll_deg: 0.0
 pitch_deg: 0.0

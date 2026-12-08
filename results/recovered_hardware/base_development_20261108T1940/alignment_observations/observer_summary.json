@@ -1,0 +1,43 @@
+{
+  "counts": {
+    "tf_static": 6,
+    "base_command": 9910,
+    "base_status": 9905,
+    "schema": 2,
+    "source": 4910,
+    "radar_status": 4903,
+    "occupancy": 2452,
+    "sensor": 9697,
+    "odom": 9691,
+    "joints": 9691,
+    "imu": 9691,
+    "processed": 4819,
+    "safe_command": 5558,
+    "enable": 3096,
+    "control_status": 3628
+  },
+  "schemas": {
+    "source": {
+      "frame": "radar_link",
+      "fields": [
+        "x",
+        "y",
+        "z",
+        "velocity",
+        "snr",
+        "noise"
+      ],
+      "point_step": 24
+    },
+    "processed": {
+      "frame": "odom",
+      "fields": [
+        "x",
+        "y",
+        "z",
+        "doppler"
+      ],
+      "point_step": 16
+    }
+  }
+}

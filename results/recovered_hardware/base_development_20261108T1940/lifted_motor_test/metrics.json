@@ -1,0 +1,10 @@
+{
+  "passed": false,
+  "physical_setup": "wheels lifted; chassis stationary; operator-confirmed support/top plate/12V supply",
+  "floor_motion": false,
+  "base_pid": 10364,
+  "guard_pid": 10351,
+  "forward_both_encoders_positive": true,
+  "left_turn_encoder_signs": true,
+  "explicit_zero_stop_s": 0.039122004996897886
+}

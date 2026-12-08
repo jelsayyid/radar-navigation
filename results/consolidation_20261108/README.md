@@ -8,7 +8,7 @@ manifest identifies tested code/configuration before documentation completion.
 
 Raw smoke bag, all test output, first failures, GDB diagnosis and pre-change
 source/build archives are outside Git at:
-`/home/tejas/radar_integration_artifacts/consolidation_20261108T1900`.
+`~/radar_integration_artifacts/consolidation_20261108T1900`.
 The November 8 surveyed extended-target experiment remains in the adjacent
 `top_plate_20261108T1715` artifact directory and `results/top_plate_20261108`.
 No robot motion or new surveyed spatial-accuracy claim was made in the smoke.

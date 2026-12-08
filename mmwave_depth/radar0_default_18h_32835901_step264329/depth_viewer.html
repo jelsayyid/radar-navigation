@@ -1,0 +1,701 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mmWave depth viewer</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --surface-1: #fcfcfb;
+  --page: #f9f9f7;
+  --text-primary: #0b0b0b;
+  --text-secondary: #52514e;
+  --text-muted: #898781;
+  --grid: #e1e0d9;
+  --axis: #c3c2b7;
+  --border: rgba(11, 11, 11, 0.10);
+  --wash: rgba(11, 11, 11, 0.05);
+  --series-1: #2a78d6;
+  --status-good: #0ca30c;
+  --status-critical: #d03b3b;
+  --seq-flip: 0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --surface-1: #1a1a19;
+    --page: #0d0d0d;
+    --text-primary: #f0efec;
+    --text-secondary: #c3c2b7;
+    --text-muted: #898781;
+    --grid: #2c2c2a;
+    --axis: #383835;
+    --border: rgba(255, 255, 255, 0.10);
+    --wash: rgba(255, 255, 255, 0.06);
+    --series-1: #3987e5;
+    --seq-flip: 1;
+  }
+}
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --surface-1: #1a1a19;
+  --page: #0d0d0d;
+  --text-primary: #f0efec;
+  --text-secondary: #c3c2b7;
+  --text-muted: #898781;
+  --grid: #2c2c2a;
+  --axis: #383835;
+  --border: rgba(255, 255, 255, 0.10);
+  --wash: rgba(255, 255, 255, 0.06);
+  --series-1: #3987e5;
+  --seq-flip: 1;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body.viz-root {
+  margin: 0;
+  background: var(--page);
+  color: var(--text-primary);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+main { max-width: 1360px; margin: 0 auto; padding: 20px 24px 32px; }
+h1 { font-size: 20px; font-weight: 600; margin: 0; }
+.subtitle { color: var(--text-secondary); margin: 2px 0 16px; }
+
+.controls {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
+  margin-bottom: 16px;
+}
+.controls .group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.controls label { color: var(--text-secondary); display: flex; align-items: center; gap: 6px; }
+button, select {
+  font: inherit; color: var(--text-primary); background: var(--surface-1);
+  border: 1px solid var(--border); border-radius: 8px; padding: 4px 10px;
+  cursor: pointer;
+}
+button:hover, select:hover { background: var(--wash); }
+button[aria-pressed="true"] { border-color: var(--text-secondary); font-weight: 600; }
+button:focus-visible, select:focus-visible, input:focus-visible, canvas:focus-visible {
+  outline: 2px solid var(--series-1); outline-offset: 2px;
+}
+#play { min-width: 64px; }
+#slider { width: min(360px, 40vw); accent-color: var(--series-1); }
+#frameLabel { color: var(--text-secondary); font-variant-numeric: tabular-nums; min-width: 150px; }
+.status { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); }
+.status[data-state="live"] .status-dot { background: var(--status-good); }
+.status[data-state="down"] .status-dot { background: var(--status-critical); }
+
+.kpis {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px; margin-bottom: 16px;
+}
+.tile {
+  background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px 16px;
+}
+.tile .label { color: var(--text-secondary); font-size: 13px; }
+.tile .value { font-size: 26px; font-weight: 600; margin-top: 2px; }
+.tile .sub { color: var(--text-muted); font-size: 12px; }
+
+.charts {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  gap: 16px; align-items: start;
+}
+.card {
+  background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 12px; padding: 16px; margin: 0; min-width: 0;
+}
+.card h2 { font-size: 15px; font-weight: 600; margin: 0; }
+.card .caption { color: var(--text-secondary); font-size: 13px; margin: 2px 0 10px; }
+.card canvas { display: block; touch-action: none; }
+.scale { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-top: 8px;
+         color: var(--text-secondary); font-size: 12px; }
+.scale .swatch { display: inline-block; width: 14px; height: 10px; vertical-align: -1px;
+                 background: var(--surface-1); border: 1px solid var(--axis); border-radius: 2px; }
+
+#tableView { margin-top: 16px; }
+.tables { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px 40px; }
+#regionTable { min-width: 270px; }
+table { border-collapse: collapse; font-size: 13px; }
+caption { text-align: left; font-weight: 600; padding-bottom: 6px; }
+th, td { padding: 4px 12px 4px 0; text-align: left; border-bottom: 1px solid var(--grid); }
+th { color: var(--text-secondary); font-weight: 500; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; }
+#csv { margin-top: 12px; }
+
+.note { color: var(--text-muted); font-size: 12px; margin-top: 16px; max-width: 900px; }
+
+#tooltip {
+  position: fixed; z-index: 10; pointer-events: none; display: none;
+  background: var(--surface-1); color: var(--text-primary);
+  border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14); font-size: 12px; min-width: 180px;
+}
+#tooltip .tv { font-size: 16px; font-weight: 600; }
+#tooltip .tl { color: var(--text-secondary); }
+</style>
+</head>
+<body class="viz-root">
+<main>
+  <h1>mmWave depth viewer</h1>
+  <p class="subtitle" id="subtitle">Loading…</p>
+
+  <div class="controls" role="toolbar" aria-label="Viewer controls">
+    <div class="group" id="replayControls" hidden>
+      <button id="play" type="button">Play</button>
+      <button id="prev" type="button" aria-label="Previous frame">‹</button>
+      <input id="slider" type="range" min="0" max="0" value="0" aria-label="Frame">
+      <button id="next" type="button" aria-label="Next frame">›</button>
+      <span id="frameLabel"></span>
+      <label>Speed
+        <select id="speed">
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+          <option value="4">4×</option>
+        </select>
+      </label>
+    </div>
+    <div class="group" id="liveControls" hidden>
+      <span class="status" id="liveStatus" data-state="wait">
+        <span class="status-dot" aria-hidden="true"></span><span id="liveText">Waiting for the radar…</span>
+      </span>
+      <button id="pause" type="button" aria-pressed="false">Pause</button>
+    </div>
+    <label>Depth scale
+      <select id="vmax">
+        <option value="2">0–2 m</option>
+        <option value="3">0–3 m</option>
+        <option value="5" selected>0–5 m</option>
+        <option value="8">0–8 m</option>
+        <option value="full">Full range</option>
+      </select>
+    </label>
+    <button id="tableToggle" type="button" aria-pressed="false">Table view</button>
+    <label>Theme
+      <select id="theme">
+        <option value="auto">Auto</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </label>
+  </div>
+
+  <section class="kpis" aria-label="Summary of the current frame">
+    <div class="tile"><div class="label">Rays with a return</div><div class="value" id="kHit">–</div><div class="sub" id="kHitSub"></div></div>
+    <div class="tile"><div class="label">Median depth</div><div class="value" id="kMed">–</div><div class="sub">over rays with a return</div></div>
+    <div class="tile"><div class="label">Nearest return</div><div class="value" id="kMin">–</div><div class="sub" id="kMinSub"></div></div>
+    <div class="tile"><div class="label" id="kFrameLabel">Frame</div><div class="value" id="kFrame">–</div><div class="sub" id="kFrameSub"></div></div>
+  </section>
+
+  <section class="charts">
+    <figure class="card">
+      <h2>Depth image</h2>
+      <p class="caption">What the camera would see: distance along each ray, 64 × 128 rays.</p>
+      <canvas id="heat" tabindex="0" role="img" aria-label="Depth image"></canvas>
+      <div class="scale">
+        <span>Depth (m)</span>
+        <canvas id="legend" aria-hidden="true"></canvas>
+        <span><span class="swatch"></span> No return</span>
+      </div>
+    </figure>
+    <figure class="card">
+      <h2>Top-down view</h2>
+      <p class="caption">Where each ray's return lies, seen from above. Rings every 1 m from the virtual camera, which sits a few centimetres from the radar; forward is up.</p>
+      <canvas id="bev" role="img" aria-label="Top-down view of the returns"></canvas>
+    </figure>
+  </section>
+
+  <section id="tableView" class="card" hidden aria-label="Table view">
+    <div class="tables">
+      <table id="bandTable"><caption>Rays by depth band</caption>
+        <thead><tr><th scope="col">Depth</th><th scope="col">Rays</th><th scope="col">Share</th></tr></thead>
+        <tbody></tbody></table>
+      <table id="regionTable"><caption>Median depth by image region (m)</caption>
+        <thead><tr><th scope="col"></th><th scope="col">Left</th><th scope="col">Centre</th><th scope="col">Right</th></tr></thead>
+        <tbody></tbody></table>
+    </div>
+    <button id="csv" type="button">Download this frame as CSV</button>
+  </section>
+
+  <p class="note" id="note">Depth is the distance along each ray to the first range bin the model marks
+    as occupied. The model gives nearly every ray a depth, including where the camera had no depth
+    during training (sky, glare, beyond about 11 m), so treat those with caution. Positions are in the
+    frame of the training rig's left camera, a few centimetres from the radar.</p>
+</main>
+<div id="tooltip" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+// Sequential blue ramp, steps 100 -> 700 (light mode: near = light, far = dark;
+// dark mode flips the anchor so near recedes into the dark surface).
+const RAMP = ["#cde2fb", "#b7d3f6", "#9ec5f4", "#86b6ef", "#6da7ec", "#5598e7", "#3987e5",
+              "#2a78d6", "#256abf", "#1c5cab", "#184f95", "#104281", "#0d366b"];
+const FONT = "12px system-ui, -apple-system, 'Segoe UI', sans-serif";
+const $ = (id) => document.getElementById(id);
+
+const S = {
+  info: null, depth: null, index: -1, time: 0, count: 0, rate: null,
+  vmax: 5, hover: -1, playing: false, paused: false, speed: 1, token: 0,
+  timer: null, tableOn: false, down: false,
+};
+let NEL, NAZ, AZ, EL, TAN_AZ, TAN_EL, AZ_MIN, AZ_MAX, EL_MIN, EL_MAX, AZ_EDGE;
+let PX, PY, PZ, SX, SY;  // ray positions (m) and their top-down screen positions
+const HM = { ml: 52, mr: 8, mt: 6, mb: 42 };
+const BE = { ml: 44, mr: 44, mt: 14, mb: 8 };   // side margins leave room for ring labels
+const off = document.createElement("canvas");
+
+function css(name) { return getComputedStyle(document.body).getPropertyValue(name).trim(); }
+
+// ---------- colour ----------
+let LUT = null, LUT_FLIP = null;
+function hexRgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function buildLut() {
+  const flip = css("--seq-flip") === "1";
+  if (LUT && LUT_FLIP === flip) return;
+  const steps = RAMP.map(hexRgb);
+  if (flip) steps.reverse();
+  LUT = new Uint8ClampedArray(256 * 3);
+  for (let k = 0; k < 256; k++) {
+    const t = k / 255 * (steps.length - 1), a = Math.floor(t);
+    const b = Math.min(a + 1, steps.length - 1), f = t - a;
+    for (let c = 0; c < 3; c++) LUT[k * 3 + c] = Math.round(steps[a][c] * (1 - f) + steps[b][c] * f);
+  }
+  LUT_FLIP = flip;
+}
+function lutIndex(d) { return Math.max(0, Math.min(255, Math.round(d / S.vmax * 255))); }
+
+// ---------- formatting ----------
+const fm = (d) => Number.isFinite(d) ? d.toFixed(2) + " m" : "–";
+function side(v, pos, neg) { return Math.abs(v).toFixed(1) + "° " + (v >= 0 ? pos : neg); }
+function intl(n) { return n.toLocaleString("en-US"); }
+
+// ---------- canvas helpers ----------
+function fitCanvas(cv, w, h) {
+  const dpr = window.devicePixelRatio || 1;
+  cv.style.width = w + "px"; cv.style.height = h + "px";
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return ctx;
+}
+function innerWidth(el) {
+  const s = getComputedStyle(el);
+  return el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
+}
+
+// ---------- geometry ----------
+function setupGrid(info) {
+  NEL = info.n_el; NAZ = info.n_az; AZ = info.azimuth_deg; EL = info.elevation_deg;
+  const dAz = AZ[1] - AZ[0], dEl = EL[1] - EL[0];
+  AZ_MIN = AZ[0] - dAz / 2; AZ_MAX = AZ[NAZ - 1] + dAz / 2;
+  EL_MIN = EL[0] - dEl / 2; EL_MAX = EL[NEL - 1] + dEl / 2;   // model: + = down
+  AZ_EDGE = Math.max(-AZ_MIN, AZ_MAX) * Math.PI / 180;
+  TAN_AZ = AZ.map((a) => Math.tan(a * Math.PI / 180));
+  TAN_EL = EL.map((e) => Math.tan(e * Math.PI / 180));
+  const n = NEL * NAZ;
+  PX = new Float32Array(n); PY = new Float32Array(n); PZ = new Float32Array(n);
+  SX = new Float32Array(n); SY = new Float32Array(n);
+}
+function computePoints() {
+  for (let i = 0; i < NEL; i++) {
+    for (let j = 0; j < NAZ; j++) {
+      const k = i * NAZ + j, d = S.depth[k];
+      if (!Number.isFinite(d)) { PX[k] = PY[k] = PZ[k] = NaN; continue; }
+      const z = d / Math.sqrt(1 + TAN_AZ[j] ** 2 + TAN_EL[i] ** 2);
+      PZ[k] = z; PX[k] = z * TAN_AZ[j]; PY[k] = -z * TAN_EL[i];   // PY: + = up
+    }
+  }
+}
+
+// ---------- depth image ----------
+function layoutHeat() {
+  const cv = $("heat"), w = Math.max(320, innerWidth(cv.parentElement));
+  const pw = w - HM.ml - HM.mr, ph = pw * (EL_MAX - EL_MIN) / (AZ_MAX - AZ_MIN);
+  HM.p = { x: HM.ml, y: HM.mt, w: pw, h: ph };
+  HM.w = w; HM.h = ph + HM.mt + HM.mb;
+  HM.ctx = fitCanvas(cv, w, HM.h);
+}
+function cellRect(k) {
+  const p = HM.p, i = Math.floor(k / NAZ), j = k % NAZ, cw = p.w / NAZ, ch = p.h / NEL;
+  return [p.x + j * cw, p.y + i * ch, cw, ch];
+}
+function drawHeat() {
+  const ctx = HM.ctx, p = HM.p;
+  ctx.clearRect(0, 0, HM.w, HM.h);
+  if (S.depth) {
+    off.width = NAZ; off.height = NEL;
+    const octx = off.getContext("2d"), img = octx.createImageData(NAZ, NEL);
+    for (let k = 0; k < NEL * NAZ; k++) {
+      const d = S.depth[k], o = k * 4;
+      if (!Number.isFinite(d)) { img.data[o + 3] = 0; continue; }
+      const c = lutIndex(d) * 3;
+      img.data[o] = LUT[c]; img.data[o + 1] = LUT[c + 1]; img.data[o + 2] = LUT[c + 2]; img.data[o + 3] = 255;
+    }
+    octx.putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(off, p.x, p.y, p.w, p.h);
+  }
+  ctx.strokeStyle = css("--axis"); ctx.lineWidth = 1;
+  ctx.strokeRect(p.x - 0.5, p.y - 0.5, p.w + 1, p.h + 1);
+  ctx.font = FONT; ctx.fillStyle = css("--text-muted");
+  // azimuth ticks (+ = right)
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (const a of [-45, -30, -15, 0, 15, 30, 45]) {
+    const x = p.x + (a - AZ_MIN) / (AZ_MAX - AZ_MIN) * p.w;
+    ctx.fillRect(x - 0.5, p.y + p.h, 1, 4);
+    ctx.fillText(a + "°", x, p.y + p.h + 6);
+  }
+  ctx.fillStyle = css("--text-secondary");
+  ctx.fillText("Azimuth (+ right)", p.x + p.w / 2, p.y + p.h + 23);
+  // elevation ticks, shown with + = up
+  ctx.fillStyle = css("--text-muted"); ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (const e of [-30, -15, 0, 15, 30]) {
+    const y = p.y + (-e - EL_MIN) / (EL_MAX - EL_MIN) * p.h;
+    ctx.fillRect(p.x - 4, y - 0.5, 4, 1);
+    ctx.fillText(e + "°", p.x - 7, y);
+  }
+  ctx.save(); ctx.translate(12, p.y + p.h / 2); ctx.rotate(-Math.PI / 2);
+  ctx.textAlign = "center"; ctx.fillStyle = css("--text-secondary");
+  ctx.fillText("Elevation (+ up)", 0, 0); ctx.restore();
+  if (S.hover >= 0) {
+    const [x, y, w, h] = cellRect(S.hover);
+    ctx.lineWidth = 4; ctx.strokeStyle = css("--surface-1"); ctx.strokeRect(x - 2, y - 2, w + 4, h + 4);
+    ctx.lineWidth = 2; ctx.strokeStyle = css("--text-primary"); ctx.strokeRect(x - 2, y - 2, w + 4, h + 4);
+  }
+}
+function drawLegend() {
+  const w = 220, h = 30, bar = { x: 6, y: 2, w: 208, h: 10 };
+  const ctx = fitCanvas($("legend"), w, h);
+  for (let x = 0; x < bar.w; x++) {
+    const c = Math.round(x / (bar.w - 1) * 255) * 3;
+    ctx.fillStyle = `rgb(${LUT[c]},${LUT[c + 1]},${LUT[c + 2]})`;
+    ctx.fillRect(bar.x + x, bar.y, 1, bar.h);
+  }
+  const step = S.vmax <= 3 ? 0.5 : S.vmax <= 5 ? 1 : 2;
+  ctx.font = FONT; ctx.fillStyle = css("--text-muted"); ctx.textBaseline = "top";
+  for (let v = 0; v <= S.vmax + 1e-6; v += step) {
+    const x = bar.x + v / S.vmax * (bar.w - 1);
+    ctx.textAlign = v === 0 ? "left" : (S.vmax - v < step / 2 ? "right" : "center");
+    const last = S.vmax - v < 1e-6;
+    ctx.fillText((Number.isInteger(v) ? v : v.toFixed(1)) + (last && S.vmax < S.info.max_range_m ? "+" : ""),
+                 Math.min(Math.max(x, bar.x), bar.x + bar.w), bar.y + bar.h + 4);
+  }
+}
+
+// ---------- top-down view ----------
+function layoutBev() {
+  const cv = $("bev"), w = Math.max(320, innerWidth(cv.parentElement));
+  const pw = w - BE.ml - BE.mr, xHalf = S.vmax * Math.sin(AZ_EDGE);
+  const s = pw / (2 * xHalf), ph = S.vmax * s;
+  BE.p = { x: BE.ml, y: BE.mt, w: pw, h: ph }; BE.s = s;
+  BE.ox = BE.ml + pw / 2; BE.oy = BE.mt + ph;
+  BE.w = w; BE.h = ph + BE.mt + BE.mb + 16;
+  BE.ctx = fitCanvas(cv, w, BE.h);
+}
+function drawBev() {
+  const ctx = BE.ctx, p = BE.p, s = BE.s, ox = BE.ox, oy = BE.oy;
+  ctx.clearRect(0, 0, BE.w, BE.h);
+  const a0 = -Math.PI / 2 - AZ_EDGE, a1 = -Math.PI / 2 + AZ_EDGE;
+  ctx.lineWidth = 1; ctx.strokeStyle = css("--grid");
+  ctx.font = FONT; ctx.fillStyle = css("--text-muted"); ctx.textBaseline = "middle"; ctx.textAlign = "left";
+  const labelEvery = S.vmax > 5 ? 2 : 1;
+  for (let r = 1; r <= Math.floor(S.vmax + 1e-6); r++) {
+    ctx.beginPath(); ctx.arc(ox, oy, r * s, a0, a1); ctx.stroke();
+    if (r % labelEvery) continue;
+    const lx = ox + r * s * Math.cos(a1), ly = oy + r * s * Math.sin(a1);
+    ctx.fillText(r + " m", lx + 4, ly);
+  }
+  ctx.strokeStyle = css("--axis");
+  for (const a of [a0, a1]) {
+    ctx.beginPath(); ctx.moveTo(ox, oy);
+    ctx.lineTo(ox + S.vmax * s * Math.cos(a), oy + S.vmax * s * Math.sin(a)); ctx.stroke();
+  }
+  if (S.depth) {
+    ctx.save();
+    ctx.beginPath(); ctx.rect(p.x, p.y - BE.mt, p.w, p.h + BE.mt); ctx.clip();
+    ctx.fillStyle = css("--series-1"); ctx.globalAlpha = 0.45;
+    for (let k = 0; k < NEL * NAZ; k++) {
+      if (!Number.isFinite(PZ[k])) { SX[k] = NaN; continue; }
+      const x = ox + PX[k] * s, y = oy - PZ[k] * s;
+      SX[k] = x; SY[k] = y;
+      ctx.fillRect(x - 1, y - 1, 2, 2);
+    }
+    ctx.restore();
+  }
+  // the radar
+  ctx.fillStyle = css("--text-primary");
+  ctx.beginPath(); ctx.moveTo(ox, oy - 7); ctx.lineTo(ox - 6, oy + 3); ctx.lineTo(ox + 6, oy + 3); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "center"; ctx.textBaseline = "top";
+  ctx.fillText("Virtual camera", ox, oy + 6);
+  if (S.hover >= 0 && Number.isFinite(SX[S.hover])) {
+    const x = SX[S.hover], y = SY[S.hover];
+    ctx.beginPath(); ctx.arc(x, y, 6, 0, 2 * Math.PI); ctx.fillStyle = css("--surface-1"); ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, 4, 0, 2 * Math.PI); ctx.fillStyle = css("--text-primary"); ctx.fill();
+  }
+}
+
+// ---------- hover / tooltip ----------
+function showTip(k, cx, cy) {
+  const tip = $("tooltip");
+  if (k < 0 || !S.depth) { tip.style.display = "none"; return; }
+  const i = Math.floor(k / NAZ), j = k % NAZ, d = S.depth[k];
+  tip.replaceChildren();
+  const add = (cls, text) => { const el = document.createElement("div"); el.className = cls; el.textContent = text; tip.appendChild(el); };
+  add("tv", Number.isFinite(d) ? d.toFixed(2) + " m" : "No return");
+  add("tl", "Azimuth " + side(AZ[j], "right", "left") + ", elevation " + side(-EL[i], "up", "down"));
+  if (Number.isFinite(d)) {
+    add("tl", PZ[k].toFixed(2) + " m ahead, " + Math.abs(PX[k]).toFixed(2) + " m " + (PX[k] >= 0 ? "right" : "left") +
+              ", " + Math.abs(PY[k]).toFixed(2) + " m " + (PY[k] >= 0 ? "up" : "down"));
+  }
+  tip.style.display = "block";
+  const r = tip.getBoundingClientRect();
+  let x = cx + 14, y = cy + 14;
+  if (x + r.width > window.innerWidth - 8) x = cx - r.width - 14;
+  if (y + r.height > window.innerHeight - 8) y = cy - r.height - 14;
+  tip.style.left = Math.max(8, x) + "px"; tip.style.top = Math.max(8, y) + "px";
+}
+function setHover(k, cx, cy) {
+  S.hover = k; drawHeat(); drawBev(); showTip(k, cx, cy);
+}
+function heatPointer(e) {
+  const r = $("heat").getBoundingClientRect(), p = HM.p;
+  const mx = e.clientX - r.left, my = e.clientY - r.top;
+  const j = Math.floor((mx - p.x) / p.w * NAZ), i = Math.floor((my - p.y) / p.h * NEL);
+  setHover(i >= 0 && i < NEL && j >= 0 && j < NAZ ? i * NAZ + j : -1, e.clientX, e.clientY);
+}
+function bevPointer(e) {
+  const r = $("bev").getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  let best = -1, bd = 14 * 14;
+  for (let k = 0; k < NEL * NAZ; k++) {
+    const x = SX[k]; if (!Number.isFinite(x)) continue;
+    const dd = (x - mx) ** 2 + (SY[k] - my) ** 2;
+    if (dd < bd) { bd = dd; best = k; }
+  }
+  setHover(best, e.clientX, e.clientY);
+}
+function heatKey(e) {
+  const moves = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] };
+  if (e.key === "Escape") { setHover(-1); return; }
+  if (!moves[e.key]) return;
+  e.preventDefault(); e.stopPropagation();
+  let k = S.hover >= 0 ? S.hover : (NEL >> 1) * NAZ + (NAZ >> 1);
+  if (S.hover >= 0) {
+    const i = Math.min(NEL - 1, Math.max(0, Math.floor(k / NAZ) + moves[e.key][0]));
+    const j = Math.min(NAZ - 1, Math.max(0, k % NAZ + moves[e.key][1]));
+    k = i * NAZ + j;
+  }
+  const [x, y, w, h] = cellRect(k), r = $("heat").getBoundingClientRect();
+  setHover(k, r.left + x + w, r.top + y + h);
+}
+
+// ---------- numbers ----------
+function summary() {
+  const v = [];
+  for (const d of S.depth) if (Number.isFinite(d)) v.push(d);
+  v.sort((a, b) => a - b);
+  const m = v.length;
+  return { v, n: S.depth.length, med: m ? (m % 2 ? v[(m - 1) / 2] : (v[m / 2 - 1] + v[m / 2]) / 2) : NaN, min: m ? v[0] : NaN };
+}
+function updateNumbers() {
+  const st = summary();
+  $("kHit").textContent = Math.round(100 * st.v.length / st.n) + "%";
+  $("kHitSub").textContent = "of " + intl(st.n) + " rays";
+  $("kMed").textContent = fm(st.med);
+  $("kMin").textContent = fm(st.min);
+  $("kMinSub").textContent = "closest ray";
+  if (S.info.mode === "replay") {
+    $("kFrameLabel").textContent = "Frame";
+    $("kFrame").textContent = intl(S.index + 1) + " of " + intl(S.info.n_frames);
+    $("kFrameSub").textContent = S.time.toFixed(1) + " s into the recording";
+  } else {
+    $("kFrameLabel").textContent = "Update rate";
+    $("kFrame").textContent = S.rate ? S.rate.toFixed(1) + " Hz" : "–";
+    $("kFrameSub").textContent = "frame " + intl(S.index + 1) + ", " + S.time.toFixed(1) + " s since start";
+  }
+  $("heat").setAttribute("aria-label", "Depth image. Median depth " + fm(st.med) + ", nearest return " + fm(st.min) + ".");
+  if (S.tableOn) updateTables(st);
+}
+function updateTables(st) {
+  const bands = [["Under 0.5 m", 0, 0.5], ["0.5–1 m", 0.5, 1], ["1–2 m", 1, 2], ["2–4 m", 2, 4],
+                 ["4–8 m", 4, 8], ["8 m and over", 8, Infinity]];
+  const body = $("bandTable").tBodies[0]; body.replaceChildren();
+  const row = (cells) => {
+    const tr = document.createElement("tr");
+    cells.forEach(([text, num], c) => {
+      const el = document.createElement(c === 0 ? "th" : "td");
+      if (c === 0) el.scope = "row";
+      if (num) el.className = "num";
+      el.textContent = text; tr.appendChild(el);
+    });
+    return tr;
+  };
+  for (const [name, lo, hi] of bands) {
+    const n = st.v.filter((d) => d >= lo && d < hi).length;
+    body.appendChild(row([[name], [intl(n), true], [(100 * n / st.n).toFixed(1) + "%", true]]));
+  }
+  const none = st.n - st.v.length;
+  body.appendChild(row([["No return"], [intl(none), true], [(100 * none / st.n).toFixed(1) + "%", true]]));
+  const rb = $("regionTable").tBodies[0]; rb.replaceChildren();
+  const split = (n) => [[0, Math.round(n / 3)], [Math.round(n / 3), Math.round(2 * n / 3)], [Math.round(2 * n / 3), n]];
+  ["Top", "Middle", "Bottom"].forEach((name, ri) => {
+    const [i0, i1] = split(NEL)[ri], cells = [[name]];
+    for (const [j0, j1] of split(NAZ)) {
+      const v = [];
+      for (let i = i0; i < i1; i++) for (let j = j0; j < j1; j++) { const d = S.depth[i * NAZ + j]; if (Number.isFinite(d)) v.push(d); }
+      v.sort((a, b) => a - b);
+      cells.push([v.length ? v[Math.floor(v.length / 2)].toFixed(2) : "–", true]);
+    }
+    rb.appendChild(row(cells));
+  });
+}
+function downloadCsv() {
+  if (!S.depth) return;
+  const lines = [["elevation_up_deg/azimuth_right_deg", ...AZ.map((a) => a.toFixed(2))].join(",")];
+  for (let i = 0; i < NEL; i++) {
+    const r = [(-EL[i]).toFixed(2)];
+    for (let j = 0; j < NAZ; j++) { const d = S.depth[i * NAZ + j]; r.push(Number.isFinite(d) ? d.toFixed(3) : ""); }
+    lines.push(r.join(","));
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));
+  a.download = "depth_frame_" + (S.index + 1) + ".csv";
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// ---------- rendering ----------
+function renderAll() {
+  if (!S.info) return;
+  buildLut(); layoutHeat(); layoutBev();
+  drawHeat(); drawLegend(); drawBev();
+  if (S.depth) updateNumbers();
+  if (S.hover >= 0) showTip(-1);
+}
+function applyFrame(r, buf) {
+  S.depth = new Float32Array(buf);
+  S.index = +r.headers.get("X-Index");
+  S.time = parseFloat(r.headers.get("X-Time"));
+  S.count = +r.headers.get("X-Count");
+  const rate = r.headers.get("X-Rate"); S.rate = rate ? parseFloat(rate) : null;
+  computePoints();
+  buildLut(); drawHeat(); drawBev(); updateNumbers();
+  if (S.info.mode === "replay") {
+    $("slider").value = S.index;
+    $("frameLabel").textContent = "Frame " + intl(S.index + 1) + " of " + intl(S.info.n_frames) + " · " + S.time.toFixed(1) + " s";
+  }
+}
+
+// ---------- replay ----------
+async function showFrame(i) {
+  const token = ++S.token;
+  const r = await fetch("api/frame?i=" + i);
+  if (token !== S.token || r.status !== 200) return false;
+  const buf = await r.arrayBuffer();
+  if (token !== S.token) return false;
+  applyFrame(r, buf);
+  return true;
+}
+function setPlaying(on) {
+  S.playing = on; $("play").textContent = on ? "Pause" : "Play";
+  clearTimeout(S.timer);
+  if (on) {
+    if (S.index >= S.info.n_frames - 1) showFrame(0).then(() => { S.timer = setTimeout(step, 200); });
+    else step();
+  }
+}
+async function step() {
+  if (!S.playing) return;
+  const n = S.info.n_frames, t = S.info.times_s, next = S.index + 1;
+  if (next >= n) { setPlaying(false); return; }
+  const dt = Math.min(2, Math.max(0.03, (t[next] - t[S.index]) / S.speed));
+  const t0 = performance.now();
+  await showFrame(next);
+  if (S.playing) S.timer = setTimeout(step, Math.max(0, dt * 1000 - (performance.now() - t0)));
+}
+
+// ---------- live ----------
+function setLive(state, text) {
+  $("liveStatus").dataset.state = state; $("liveText").textContent = text;
+}
+async function poll() {
+  if (!S.paused) {
+    try {
+      // After a disconnect, take whatever is newest: a restarted capture counts from 0 again.
+      const r = await fetch("api/frame?i=-1&after=" + (S.down ? -1 : S.index));
+      if (r.status === 200) applyFrame(r, await r.arrayBuffer());
+      S.down = false;
+      setLive(S.depth ? "live" : "wait", S.depth ? "Live" : "Waiting for the radar…");
+    } catch (err) {
+      S.down = true;
+      setLive("down", "Disconnected: the capture has stopped");
+    }
+  }
+  setTimeout(poll, S.down ? 1000 : 120);
+}
+
+// ---------- start ----------
+async function init() {
+  const info = await (await fetch("api/info")).json();
+  S.info = info; setupGrid(info);
+  const vsel = $("vmax");
+  vsel.querySelector('option[value="full"]').textContent = "Full range (0–" + info.max_range_m.toFixed(1) + " m)";
+  $("subtitle").textContent = info.title + " · model " + info.model +
+    (info.mode === "replay" ? " · " + intl(info.n_frames) + " depth maps over " + info.times_s[info.n_frames - 1].toFixed(1) + " s" : "");
+  document.title = (info.mode === "live" ? "Live · " : "") + "mmWave depth viewer";
+
+  vsel.addEventListener("change", () => {
+    S.vmax = vsel.value === "full" ? info.max_range_m : parseFloat(vsel.value); renderAll();
+  });
+  $("theme").addEventListener("change", (e) => {
+    if (e.target.value === "auto") delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = e.target.value;
+    renderAll();
+  });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderAll);
+  $("tableToggle").addEventListener("click", () => {
+    S.tableOn = !S.tableOn; $("tableToggle").setAttribute("aria-pressed", String(S.tableOn));
+    $("tableView").hidden = !S.tableOn; if (S.depth) updateNumbers();
+  });
+  $("csv").addEventListener("click", downloadCsv);
+  const heat = $("heat"), bev = $("bev");
+  heat.addEventListener("pointermove", heatPointer);
+  bev.addEventListener("pointermove", bevPointer);
+  for (const cv of [heat, bev]) cv.addEventListener("pointerleave", () => setHover(-1));
+  heat.addEventListener("keydown", heatKey);
+  heat.addEventListener("blur", () => setHover(-1));
+  new ResizeObserver(() => renderAll()).observe(document.querySelector(".charts"));
+
+  if (info.mode === "replay") {
+    $("replayControls").hidden = false;
+    const slider = $("slider"); slider.max = info.n_frames - 1;
+    slider.addEventListener("input", () => { setPlaying(false); showFrame(+slider.value); });
+    $("play").addEventListener("click", () => setPlaying(!S.playing));
+    $("prev").addEventListener("click", () => { setPlaying(false); showFrame(Math.max(0, S.index - 1)); });
+    $("next").addEventListener("click", () => { setPlaying(false); showFrame(Math.min(info.n_frames - 1, S.index + 1)); });
+    $("speed").addEventListener("change", (e) => { S.speed = parseFloat(e.target.value); });
+    document.addEventListener("keydown", (e) => {
+      if (e.target.closest && e.target.closest("input, select, button, canvas")) return;
+      if (e.key === "ArrowLeft") $("prev").click();
+      else if (e.key === "ArrowRight") $("next").click();
+      else if (e.key === " ") { e.preventDefault(); setPlaying(!S.playing); }
+    });
+    renderAll();
+    await showFrame(0);
+  } else {
+    $("liveControls").hidden = false;
+    $("pause").addEventListener("click", () => {
+      S.paused = !S.paused; $("pause").setAttribute("aria-pressed", String(S.paused));
+      $("pause").textContent = S.paused ? "Resume" : "Pause";
+      if (S.paused) setLive("wait", "Paused");
+    });
+    renderAll();
+    poll();
+  }
+}
+init().catch((err) => { $("subtitle").textContent = "Could not load: " + err; });
+</script>
+</body>
+</html>

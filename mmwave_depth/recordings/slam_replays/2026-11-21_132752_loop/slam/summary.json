@@ -1,0 +1,35 @@
+{
+ "scans_received": 823,
+ "graph_vertices": 263,
+ "samples": 927,
+ "duration_s": 186.6,
+ "odom_path_m": 25.161,
+ "odom_turned_deg": 817.6,
+ "odom_final": [
+  -0.544,
+  0.021,
+  -2.1
+ ],
+ "slam_final": [
+  3.173,
+  1.733,
+  64.2
+ ],
+ "correction_final": {
+  "pos_m": 4.071,
+  "yaw_deg": 66.25
+ },
+ "correction_max": {
+  "pos_m": 6.39,
+  "yaw_deg": 85.06
+ },
+ "map": {
+  "size_m": [
+   15.25,
+   11.9
+  ],
+  "occupied_cells": 3112,
+  "free_cells": 17762,
+  "unknown_cells": 51716
+ }
+}

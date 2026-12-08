@@ -1,0 +1,93 @@
+{
+  "description": "Radar chirp/frame configuration this model was trained with. Configure the radar with exactly these values: any other value changes the range/Doppler bins, and the model's output becomes wrong.",
+  "profile_name": "A",
+  "hardware": "TI AWR1843Boost radar + DCA1000EVM capture card, raw ADC data over LVDS; 3 TX time-multiplexed (chirps TX0, TX1, TX2) x 4 RX; complex 1x ADC, 16-bit",
+  "xwr_config": {
+    "device": "AWR1843",
+    "frequency": 77.0,
+    "idle_time": 66.0,
+    "adc_start_time": 5.7,
+    "ramp_end_time": 59.0,
+    "tx_start_time": 1.0,
+    "freq_slope": 67.75,
+    "adc_samples": 256,
+    "sample_rate": 5000,
+    "frame_length": 64,
+    "frame_period": 49.85
+  },
+  "units": {
+    "frequency": "GHz, chirp start frequency",
+    "idle_time": "us",
+    "adc_start_time": "us",
+    "ramp_end_time": "us",
+    "tx_start_time": "us",
+    "freq_slope": "MHz/us",
+    "adc_samples": "complex ADC samples per chirp",
+    "sample_rate": "ksps",
+    "frame_length": "chirp loops per frame; one loop = 3 chirps, one per TX",
+    "frame_period": "ms (frame rate 1000 / frame_period Hz)"
+  },
+  "dca_config": {
+    "sys_ip": "192.168.33.30",
+    "fpga_ip": "192.168.33.180",
+    "data_port": 4098,
+    "config_port": 4096
+  },
+  "trigger": "Software trigger (frameCfg triggerSel 1): the radar free-runs at frame_period. The training captures used the hardware SYNC_IN trigger only to align two radars and the camera; chirps and frame timing are the same.",
+  "cli_commands": "radar_profile.cfg: the commands xwr sends for this profile (TI mmWave demo CLI), sensorStop ... sensorStart",
+  "derived": {
+    "raw_frame_shape_int16": [
+      64,
+      3,
+      4,
+      512
+    ],
+    "frame_bytes": 786432,
+    "range_resolution_m": 0.04321270439345019,
+    "max_range_m": 11.062452324723248,
+    "doppler_resolution_mps": 0.07893871105377245,
+    "max_velocity_mps": 2.5260387537207185,
+    "bandwidth_mhz": 3468.8,
+    "chirp_cycle_us": 375.0,
+    "frame_active_ms": 24.0,
+    "frame_rate_hz": 20.060180541624874,
+    "data_rate_mbps": 126.20774322968906
+  },
+  "recorded_radar_json": {
+    "doppler_resolution": 0.0789387,
+    "frame_rate_hz": 20.0602,
+    "freq_slope_mhz_per_us": 67.75,
+    "frequency_ghz": 77,
+    "range_resolution": 0.0432127,
+    "sample_rate_ksps": 5000,
+    "shape": [
+      64,
+      3,
+      4,
+      256
+    ]
+  },
+  "provenance": {
+    "sessions_checked": 166,
+    "check": "every train and test session of this run has this session.json profile and an identical radar0/radar.json; the range resolution, Doppler resolution, frame shape and frame rate derived from xwr_config equal the recorded ones",
+    "from_session_json": [
+      "idle_time",
+      "ramp_end_time",
+      "freq_slope",
+      "frame_period",
+      "adc_samples",
+      "sample_rate",
+      "frame_length"
+    ],
+    "from_capture_library_base": {
+      "frequency": 77.0,
+      "adc_start_time": 5.7,
+      "tx_start_time": 1.0
+    },
+    "session_json_also_records": {
+      "frame_trigger_delay": 0.06,
+      "profile_name": "A",
+      "trigger_mode": "hardware"
+    }
+  }
+}

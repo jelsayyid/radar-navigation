@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>radar_depth_navigation</name><version>0.1.0</version>
+  <description>Robot navigation from the trained mmWave model's depth maps (raw radar I/Q to depth)</description>
+  <maintainer email="maintainers@example.com">Radar Navigation Team</maintainer>
+  <license>Proprietary</license>
+  <buildtool_depend>ament_python</buildtool_depend>
+  <!-- The measured radar mount (config/radar_mount.yaml), radar port lookup and shutdown helpers. -->
+  <exec_depend>radar_navigation</exec_depend>
+  <exec_depend>rclpy</exec_depend><exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend><exec_depend>geometry_msgs</exec_depend><exec_depend>tf2_ros</exec_depend>
+  <exec_depend>launch</exec_depend><exec_depend>launch_ros</exec_depend>
+  <exec_depend>ament_index_python</exec_depend><exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <export><build_type>ament_python</build_type></export>
+</package>

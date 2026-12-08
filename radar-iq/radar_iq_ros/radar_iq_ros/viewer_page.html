@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>radar_iq live view</title>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --surface-1: #fcfcfb; --page: #f9f9f7;
+    --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #898781;
+    --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,0.10);
+    --point: #eb6834;                       /* categorical slot 2 (orange), light step */
+    --good: #0ca30c; --warning: #fab219; --critical: #d03b3b;
+    /* sequential blue, surface -> 100 -> 700: near zero recedes into the surface */
+    --ramp: #fcfcfb,#cde2fb,#9ec5f4,#6da7ec,#3987e5,#256abf,#184f95,#0d366b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --surface-1: #1a1a19; --page: #0d0d0d;
+      --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #898781;
+      --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10);
+      --point: #d95926;
+      --ramp: #1a1a19,#0d366b,#184f95,#256abf,#3987e5,#6da7ec,#9ec5f4,#cde2fb;
+    }
+  }
+  :root[data-theme="dark"] .viz-root {
+    color-scheme: dark;
+    --surface-1: #1a1a19; --page: #0d0d0d;
+    --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #898781;
+    --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10);
+    --point: #d95926;
+    --ramp: #1a1a19,#0d366b,#184f95,#256abf,#3987e5,#6da7ec,#9ec5f4,#cde2fb;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { display: flex; flex-direction: column; background: var(--page); color: var(--text-primary);
+         font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 16px 6px; }
+  h1 { margin: 0; font-size: 15px; font-weight: 600; }
+  #status { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px;
+            border: 1px solid var(--border); background: var(--surface-1); color: var(--text-secondary); }
+  #statusIcon { font-size: 11px; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 0 16px 10px; }
+  .controls label { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); }
+  .controls output { min-width: 3.2em; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 110px; accent-color: var(--text-secondary); }
+  button { font: inherit; color: var(--text-primary); background: var(--surface-1); border: 1px solid var(--border);
+           border-radius: 6px; padding: 3px 12px; cursor: pointer; }
+  button[aria-pressed="true"] { border-color: var(--text-secondary); }
+  main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 12px;
+         padding: 0 16px 12px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; grid-template-rows: minmax(360px, 1fr) auto; } }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; min-height: 0; }
+  #plot { position: relative; overflow: hidden; }
+  #plot canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #overlay { touch-action: none; cursor: crosshair; }
+  .plot-title { position: absolute; top: 10px; left: 14px; margin: 0; font-size: 12px; font-weight: 500;
+                color: var(--text-secondary); pointer-events: none; }
+  #tooltip { position: absolute; pointer-events: none; display: none; min-width: 150px; padding: 6px 9px;
+             background: var(--surface-1); border: 1px solid var(--border); border-radius: 6px;
+             box-shadow: 0 2px 8px rgba(0,0,0,0.18); font-size: 12px; z-index: 2; }
+  #tooltip strong { display: block; font-size: 14px; font-weight: 600; }
+  #tooltip .row { display: flex; justify-content: space-between; gap: 12px; color: var(--text-secondary); }
+  #tooltip .row span:last-child { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+  #tooltip .key { display: inline-block; width: 12px; height: 2px; margin-right: 6px; vertical-align: middle;
+                  background: var(--point); }
+  aside { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+  aside section { padding: 10px 12px; }
+  aside h2 { margin: 0 0 6px; font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+  .legend-row { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); }
+  #rampBar { flex: 1; height: 10px; border-radius: 3px; border: 1px solid var(--border); }
+  .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--point);
+         box-shadow: 0 0 0 2px var(--surface-1); }
+  #tableCard { flex: 1; display: flex; flex-direction: column; min-height: 160px; }
+  #tableWrap { flex: 1; overflow: auto; min-height: 0; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 12px; }
+  th { position: sticky; top: 0; background: var(--surface-1); color: var(--text-muted); font-weight: 500;
+       text-align: right; padding: 3px 4px; border-bottom: 1px solid var(--grid); }
+  td { text-align: right; padding: 2px 4px; color: var(--text-primary); }
+  tr.hot td { background: var(--grid); }
+  .note { margin: 4px 0 0; color: var(--text-muted); font-size: 12px; }
+  footer { padding: 0 16px 10px; color: var(--text-muted); font-size: 12px; }
+</style>
+</head>
+<body class="viz-root">
+<header>
+  <h1>radar_iq live view</h1>
+  <span id="status" role="status"><span id="statusIcon" aria-hidden="true">●</span><span id="statusText">Connecting…</span></span>
+</header>
+<div class="controls">
+  <label>View <input id="viewRange" type="range" min="1" max="8" step="0.5" value="6"><output id="viewRangeOut">6 m</output></label>
+  <label>Heatmap span <input id="dyn" type="range" min="10" max="60" step="1" value="35"><output id="dynOut">35 dB</output></label>
+  <label>Trail <input id="trail" type="range" min="1" max="10" step="1" value="3"><output id="trailOut">3 frames</output></label>
+  <label><input id="showHeat" type="checkbox" checked> Heatmap</label>
+  <label><input id="showPoints" type="checkbox" checked> Points</label>
+  <button id="pause" aria-pressed="false" title="Space">Pause</button>
+</div>
+<main>
+  <div id="plot" class="card">
+    <canvas id="heat"></canvas>
+    <canvas id="overlay" aria-label="Top view of radar returns: forward is up, the radar's left is on the left"></canvas>
+    <p class="plot-title">Top view, radar frame · forward up · scroll to zoom</p>
+    <div id="tooltip"></div>
+  </div>
+  <aside>
+    <section class="card">
+      <h2>Legend</h2>
+      <div class="legend-row"><span id="rampLo">0</span><div id="rampBar"></div><span id="rampHi">35 dB</span></div>
+      <p class="note">Heatmap: power above the frame's median, summed over Doppler.</p>
+      <div class="legend-row" style="margin-top:8px"><span class="dot"></span><span>Detection (older trail frames fade)</span></div>
+    </section>
+    <section id="tableCard" class="card">
+      <h2 id="tableTitle">Detections</h2>
+      <div id="tableWrap">
+        <table>
+          <thead><tr><th>Range m</th><th>Angle °</th><th>x m</th><th>y m</th><th>v m/s</th><th>SNR dB</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Settings</h2>
+      <p class="note" id="settings">Waiting for radar/dca_info…</p>
+    </section>
+  </aside>
+</main>
+<footer id="footer">Radar frame radar_link: x forward, y left; angle + toward y. Left/right and Doppler sign are not yet verified on hardware.</footer>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const heatCanvas = $('heat'), overlay = $('overlay'), plot = $('plot'), tooltip = $('tooltip');
+
+// ---- state -------------------------------------------------------------------
+let info = null;            // radar/dca_info subset
+let frame = null;           // newest map: {stamp, rows, cols, levels, base_db, median_db, step_db}
+let trail = [];             // [{stamp, points}] newest last; points = [[x, y, v, snr], ...]
+let status = null, statusAt = 0, frameAt = 0, connected = false, paused = false;
+let hoverPx = null, hotPoint = null, tableAt = 0, dirty = true, lutDirty = true;
+const view = { range: 6 };
+let geom = null, lut = null, levelColor = new Uint32Array(256), colors = {};
+
+// ---- colours from the CSS roles ------------------------------------------------
+function hexRgb(h) { const n = parseInt(h.trim().slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+function readColors() {
+  const cs = getComputedStyle(document.body);
+  for (const k of ['surface-1', 'text-primary', 'text-secondary', 'text-muted', 'grid', 'axis', 'point',
+                   'good', 'warning', 'critical']) colors[k] = cs.getPropertyValue('--' + k).trim();
+  colors.ramp = cs.getPropertyValue('--ramp').split(',').map(s => s.trim()).filter(Boolean);
+  $('rampBar').style.background = `linear-gradient(to right, ${colors.ramp.join(', ')})`;
+  buildLevelColors();
+}
+function rampAt(t) {                         // t in [0, 1] -> [r, g, b], linear between stops
+  const stops = colors.ramp.map(hexRgb), x = Math.min(1, Math.max(0, t)) * (stops.length - 1);
+  const i = Math.min(stops.length - 2, Math.floor(x)), f = x - i;
+  return stops[i].map((v, k) => Math.round(v + (stops[i + 1][k] - v) * f));
+}
+function buildLevelColors() {                // byte level -> packed RGBA for the current span
+  const span = +$('dyn').value;
+  const below = frame ? frame.median_db - frame.base_db : 10;
+  for (let L = 0; L < 256; L++) {
+    const above = L * (frame ? frame.step_db : 0.5) - below;
+    const [r, g, b] = rampAt(above / span);
+    levelColor[L] = ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
+  }
+}
+
+// ---- geometry ----------------------------------------------------------------
+function fovRad() { return (info ? info.fov_deg : 60) * Math.PI / 180; }
+function maxRange() { return info ? info.range_azimuth_rows_m[info.range_azimuth_rows_m.length - 1] : 8; }
+function computeGeom() {
+  const W = plot.clientWidth, H = plot.clientHeight, R = view.range, sinF = Math.sin(fovRad());
+  const padX = 34, padTop = 40, padBottom = 22;
+  const scale = Math.max(1, Math.min((W - 2 * padX) / (2 * R * Math.max(sinF, 0.2)), (H - padTop - padBottom) / R));
+  geom = { W, H, R, scale, ox: W / 2, oy: H - padBottom };
+}
+const toScreen = (x, y) => [geom.ox - y * geom.scale, geom.oy - x * geom.scale];
+const fromScreen = (px, py) => [(geom.oy - py) / geom.scale, (geom.ox - px) / geom.scale];
+
+function cellAt(x, y) {                       // radar-frame point -> map cell index, or -1
+  if (!info) return -1;
+  const r = Math.hypot(x, y);
+  if (x <= 0) return -1;                      // behind the radar: sin(angle) alone cannot tell
+  if (r < (info.min_range || 0) || r > Math.min(view.range, maxRange()) || r === 0) return -1;
+  const s = y / r;
+  if (Math.abs(s) > Math.sin(fovRad()) + 1e-9) return -1;
+  const sins = info.range_azimuth_columns_sin_angle, rows = info.range_azimuth_rows_m.length;
+  const row = Math.round(r / info.range_bin_m), col = Math.round((s - sins[0]) / (sins[1] - sins[0]));
+  if (row < 0 || row >= rows || col < 0 || col >= sins.length) return -1;
+  return row * sins.length + col;
+}
+function buildLut() {
+  const { W, H } = geom;
+  heatCanvas.width = W; heatCanvas.height = H;          // heatmap at CSS resolution, scaled by CSS
+  lut = new Int32Array(W * H);
+  for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
+    const [x, y] = fromScreen(px + 0.5, py + 0.5);
+    lut[py * W + px] = cellAt(x, y);
+  }
+  lutDirty = false;
+}
+
+// ---- drawing -----------------------------------------------------------------
+function drawHeat() {
+  const ctx = heatCanvas.getContext('2d');
+  ctx.clearRect(0, 0, heatCanvas.width, heatCanvas.height);
+  if (!frame || !$('showHeat').checked || !lut) return;
+  const img = ctx.createImageData(geom.W, geom.H), px = new Uint32Array(img.data.buffer), lv = frame.levels;
+  for (let i = 0; i < lut.length; i++) { const c = lut[i]; if (c >= 0) px[i] = levelColor[lv[c]]; }
+  ctx.putImageData(img, 0, 0);
+}
+
+function drawOverlay() {
+  const dpr = window.devicePixelRatio || 1, { W, H, R, ox, oy, scale } = geom;
+  overlay.width = Math.round(W * dpr); overlay.height = Math.round(H * dpr);
+  const ctx = overlay.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  const F = fovRad(), rMax = Math.min(R, maxRange());
+  const dirAngle = th => Math.atan2(-Math.cos(th), -Math.sin(th));   // radar angle -> canvas angle
+  ctx.font = '11px system-ui, -apple-system, "Segoe UI", sans-serif';
+
+  // range rings and angle spokes: hairline, solid, recessive
+  const step = rMax <= 2.5 ? 0.5 : 1;
+  ctx.lineWidth = 1; ctx.strokeStyle = colors.grid; ctx.fillStyle = colors['text-muted'];
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  for (let r = step; r <= rMax + 1e-6; r += step) {
+    ctx.beginPath(); ctx.arc(ox, oy, r * scale, dirAngle(F), dirAngle(-F)); ctx.stroke();
+    const [lx, ly] = toScreen(r * Math.cos(-F), r * Math.sin(-F));
+    ctx.fillText(`${+r.toFixed(1)} m`, lx + 4, ly);
+  }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+  for (let deg = -60; deg <= 60; deg += 30) {
+    const th = deg * Math.PI / 180;
+    if (Math.abs(th) > F + 1e-6) continue;
+    const [ex, ey] = toScreen(rMax * Math.cos(th), rMax * Math.sin(th));
+    ctx.strokeStyle = Math.abs(Math.abs(th) - F) < 1e-6 ? colors.axis : colors.grid;
+    ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ex, ey); ctx.stroke();
+    const [tx, ty] = toScreen((rMax + 14 / scale) * Math.cos(th), (rMax + 14 / scale) * Math.sin(th));
+    ctx.fillText(deg === 0 ? '0°' : `${deg > 0 ? '+' : '−'}${Math.abs(deg)}°${deg > 0 ? ' L' : ' R'}`, tx, ty + 6);
+  }
+  // the radar
+  ctx.fillStyle = colors['text-secondary'];
+  ctx.beginPath(); ctx.moveTo(ox, oy - 7); ctx.lineTo(ox - 6, oy + 4); ctx.lineTo(ox + 6, oy + 4); ctx.closePath(); ctx.fill();
+
+  // points: 8 px dots with a 2 px surface ring, older trail frames fainter
+  if ($('showPoints').checked) {
+    const n = trail.length;
+    trail.forEach((f, k) => {
+      ctx.globalAlpha = k === n - 1 ? 1 : 0.15 + 0.45 * (k / Math.max(1, n - 1));
+      for (const p of f.points) {
+        if (Math.hypot(p[0], p[1]) > rMax) continue;      // beyond the zoomed view
+        const [sx, sy] = toScreen(p[0], p[1]);
+        if (sx < -10 || sy < -10 || sx > W + 10 || sy > H + 10) continue;
+        ctx.fillStyle = colors['surface-1']; ctx.beginPath(); ctx.arc(sx, sy, 6, 0, 2 * Math.PI); ctx.fill();
+        ctx.fillStyle = colors.point; ctx.beginPath(); ctx.arc(sx, sy, 4, 0, 2 * Math.PI); ctx.fill();
+      }
+    });
+    ctx.globalAlpha = 1;
+    if (hotPoint) {                                   // the hovered point lifts: outline ring
+      const [sx, sy] = toScreen(hotPoint[0], hotPoint[1]);
+      ctx.strokeStyle = colors['text-primary']; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(sx, sy, 8, 0, 2 * Math.PI); ctx.stroke();
+    }
+  }
+}
+
+function render() {
+  if (!dirty) return;
+  dirty = false;
+  if (!geom) computeGeom();
+  if (lutDirty) buildLut();
+  drawHeat();
+  drawOverlay();
+  updateTooltip();
+}
+function loop() { render(); requestAnimationFrame(loop); }
+
+// ---- hover -------------------------------------------------------------------
+const fmt = (v, d) => (v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
+function pointFacts(p) {
+  const r = Math.hypot(p[0], p[1]), ang = Math.atan2(p[1], p[0]) * 180 / Math.PI;
+  return { r, ang, x: p[0], y: p[1], v: p[2], snr: p[3] };
+}
+function setTooltip(title, rows) {
+  tooltip.replaceChildren();
+  const strong = document.createElement('strong'); strong.textContent = title; tooltip.appendChild(strong);
+  for (const [k, v, keyed] of rows) {
+    const row = document.createElement('div'); row.className = 'row';
+    const a = document.createElement('span'), b = document.createElement('span');
+    if (keyed) { const key = document.createElement('i'); key.className = 'key'; a.appendChild(key); }
+    a.appendChild(document.createTextNode(k)); b.textContent = v;
+    row.append(a, b); tooltip.appendChild(row);
+  }
+}
+function updateTooltip() {
+  if (!hoverPx || !geom) { tooltip.style.display = 'none'; return; }
+  const [x, y] = fromScreen(hoverPx[0], hoverPx[1]);
+  const newest = trail.length ? trail[trail.length - 1].points : [];
+  let best = null, bestD = 24;                        // nearest point within 24 px
+  if ($('showPoints').checked) for (const p of newest) {
+    if (Math.hypot(p[0], p[1]) > Math.min(view.range, maxRange())) continue;
+    const [sx, sy] = toScreen(p[0], p[1]), d = Math.hypot(sx - hoverPx[0], sy - hoverPx[1]);
+    if (d < bestD) { bestD = d; best = p; }
+  }
+  if (best !== hotPoint) { hotPoint = best; dirty = true; }
+  if (best) {
+    const f = pointFacts(best);
+    setTooltip(`SNR ${fmt(f.snr, 1)} dB`, [['detection', '', true], ['range', `${f.r.toFixed(2)} m`],
+      ['angle', `${fmt(f.ang, 1)}°`], ['x, y', `${fmt(f.x, 2)}, ${fmt(f.y, 2)} m`], ['radial v', `${fmt(f.v, 2)} m/s`]]);
+  } else {
+    const c = cellAt(x, y);
+    if (c < 0 || !frame) { tooltip.style.display = 'none'; return; }
+    const above = frame.levels[c] * frame.step_db - (frame.median_db - frame.base_db);
+    const r = Math.hypot(x, y), ang = Math.atan2(y, x) * 180 / Math.PI;
+    setTooltip(`${fmt(above, 1)} dB above median`, [['range', `${r.toFixed(2)} m`], ['angle', `${fmt(ang, 1)}°`],
+      ['x, y', `${fmt(x, 2)}, ${fmt(y, 2)} m`]]);
+  }
+  tooltip.style.display = 'block';
+  const tw = tooltip.offsetWidth, th = tooltip.offsetHeight;
+  let tx = hoverPx[0] + 14, ty = hoverPx[1] + 14;
+  if (tx + tw > geom.W - 4) tx = hoverPx[0] - tw - 14;
+  if (ty + th > geom.H - 4) ty = hoverPx[1] - th - 14;
+  tooltip.style.left = `${Math.max(4, tx)}px`; tooltip.style.top = `${Math.max(4, ty)}px`;
+}
+overlay.addEventListener('pointermove', e => {
+  const b = overlay.getBoundingClientRect(); hoverPx = [e.clientX - b.left, e.clientY - b.top]; updateTooltip();
+});
+overlay.addEventListener('pointerleave', () => { hoverPx = null; if (hotPoint) { hotPoint = null; dirty = true; } updateTooltip(); });
+overlay.addEventListener('wheel', e => {
+  e.preventDefault();
+  setRange(view.range * Math.exp(e.deltaY * 0.0015));
+}, { passive: false });
+
+// ---- table (the values without hovering) --------------------------------------
+function updateTable(force) {
+  const now = performance.now();
+  if (!force && now - tableAt < 250) return;            // 4 Hz: readable while live
+  tableAt = now;
+  const pts = trail.length ? trail[trail.length - 1].points : [];
+  const facts = pts.map(p => [p, pointFacts(p)]).sort((a, b) => a[1].r - b[1].r).slice(0, 60);
+  $('tableTitle').textContent = `Detections · ${pts.length} in the newest frame` + (pts.length > 60 ? ' (nearest 60)' : '');
+  const body = $('rows'); body.replaceChildren();
+  for (const [p, f] of facts) {
+    const tr = document.createElement('tr');
+    for (const v of [f.r.toFixed(2), fmt(f.ang, 1), fmt(f.x, 2), fmt(f.y, 2), fmt(f.v, 2), fmt(f.snr, 1)]) {
+      const td = document.createElement('td'); td.textContent = v; tr.appendChild(td);
+    }
+    tr.addEventListener('pointerenter', () => { hotPoint = p; tr.className = 'hot'; dirty = true; });
+    tr.addEventListener('pointerleave', () => { hotPoint = null; tr.className = ''; dirty = true; });
+    body.appendChild(tr);
+  }
+}
+
+// ---- status ------------------------------------------------------------------
+function updateStatus() {
+  const icon = $('statusIcon'), text = $('statusText'), age = (performance.now() - frameAt) / 1000;
+  let kind, msg;
+  if (!connected) { kind = 'critical'; icon.textContent = '✕'; msg = 'Viewer server not reachable, retrying'; }
+  else if (!frameAt || age > 2) {
+    kind = 'warning'; icon.textContent = '▲';
+    msg = frameAt ? `No radar frames for ${Math.round(age)} s` : 'Waiting for radar frames (is radar_iq_driver running?)';
+  } else {
+    kind = 'good'; icon.textContent = '●';
+    const s = status || {}, parts = [paused ? 'Paused' : 'Live'];
+    if (s.fps != null) parts.push(`${s.fps.toFixed(1)} fps`);
+    if (trail.length) parts.push(`${trail[trail.length - 1].points.length} points`);
+    if (s.lost_packets != null) parts.push(`${s.lost_packets} lost packets`);
+    if (s.incomplete_frames) parts.push(`${s.incomplete_frames} incomplete frames`);
+    if (s.processing_ms != null) parts.push(`${s.processing_ms.toFixed(0)} ms processing`);
+    msg = parts.join(' · ');
+  }
+  icon.style.color = colors[kind]; text.textContent = msg;
+}
+setInterval(updateStatus, 500);
+
+function updateSettings() {
+  if (!info) return;
+  const d = (info.points && info.points.detection) || {};
+  const lines = [`Range bin ${(info.range_bin_m * 100).toFixed(2)} cm · velocity bin ${(info.velocity_bin_m_s * 100).toFixed(1)} cm/s · field of view ±${info.fov_deg}° · from ${info.min_range} m`];
+  if (d.floor_db != null) lines.push(`Detection: ≥ ${d.floor_db} dB above noise floor, ≥ ${d.cfar_db} dB above OS-CFAR (guard ${d.guard}, train ${d.train}), within ${d.sidelobe_db} dB of the strongest return at that range`);
+  if (info.angle_sign != null) lines.push(`angle_sign ${info.angle_sign}`);
+  if (info.unverified) lines.push(`Not yet verified: ${info.unverified.join('; ')}`);
+  $('settings').textContent = lines.join('\n');
+  $('settings').style.whiteSpace = 'pre-line';
+}
+
+// ---- controls ----------------------------------------------------------------
+function setRange(r) {
+  view.range = Math.min(maxRange(), Math.max(1, r));
+  $('viewRange').value = view.range; $('viewRangeOut').textContent = `${+view.range.toFixed(1)} m`;
+  geom = null; computeGeom(); lutDirty = true; dirty = true;
+}
+$('viewRange').addEventListener('input', e => setRange(+e.target.value));
+$('dyn').addEventListener('input', e => {
+  $('dynOut').textContent = `${e.target.value} dB`; $('rampHi').textContent = `${e.target.value} dB`;
+  buildLevelColors(); dirty = true;
+});
+$('trail').addEventListener('input', e => {
+  $('trailOut').textContent = `${e.target.value} frame${e.target.value === '1' ? '' : 's'}`;
+  trail = trail.slice(-+e.target.value); dirty = true;
+});
+for (const id of ['showHeat', 'showPoints']) $(id).addEventListener('change', () => { dirty = true; });
+function togglePause() {
+  paused = !paused; $('pause').textContent = paused ? 'Resume' : 'Pause';
+  $('pause').setAttribute('aria-pressed', String(paused)); updateTable(true); updateStatus();
+}
+$('pause').addEventListener('click', togglePause);
+document.addEventListener('keydown', e => { if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); togglePause(); } });
+new ResizeObserver(() => { geom = null; computeGeom(); lutDirty = true; dirty = true; }).observe(plot);
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); dirty = true; });
+
+// ---- data --------------------------------------------------------------------
+function decode(b64) { const s = atob(b64), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
+function addPoints(stamp, points) {
+  trail.push({ stamp, points });
+  trail = trail.slice(-+$('trail').value);
+}
+function connect() {
+  const es = new EventSource('stream');
+  es.onopen = () => { connected = true; updateStatus(); };
+  es.onerror = () => { connected = false; updateStatus(); };
+  es.addEventListener('info', e => {
+    info = JSON.parse(e.data);
+    if (info.dynamic_range_db && !connect.dynSet) {
+      connect.dynSet = true; $('dyn').value = info.dynamic_range_db;
+      $('dyn').dispatchEvent(new Event('input'));
+    }
+    $('viewRange').max = maxRange(); setRange(view.range); updateSettings();
+  });
+  es.addEventListener('status', e => { status = JSON.parse(e.data); statusAt = performance.now(); });
+  es.addEventListener('frame', e => {
+    frameAt = performance.now();
+    if (paused) return;
+    const m = JSON.parse(e.data);
+    const scaleChanged = !frame || frame.median_db - frame.base_db !== m.median_db - m.base_db || frame.step_db !== m.step_db;
+    frame = { stamp: m.stamp, rows: m.rows, cols: m.cols, levels: decode(m.map),
+              base_db: m.base_db, median_db: m.median_db, step_db: m.step_db };
+    if (scaleChanged) buildLevelColors();
+    if (m.points) addPoints(m.stamp, m.points);
+    updateTable(); dirty = true;
+  });
+  es.addEventListener('points', e => {               // points that arrived after their map
+    if (paused) return;
+    const m = JSON.parse(e.data);
+    if (frame && m.stamp === frame.stamp) { addPoints(m.stamp, m.points); updateTable(); dirty = true; }
+  });
+}
+
+readColors();
+computeGeom();
+connect();
+updateStatus();
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

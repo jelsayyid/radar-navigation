@@ -1,0 +1,15 @@
+{
+  "raw": 278,
+  "processed": 277,
+  "maps": 139,
+  "frame_gaps": null,
+  "frame_resets": null,
+  "seconds": 30.01882368400038,
+  "raw_hz": 9.260855885841062,
+  "processed_hz": 9.22754345459703,
+  "receipt_to_probe_ms_p50": 19.486467,
+  "receipt_to_probe_ms_p95": 21.271235,
+  "occupied_cells": 12,
+  "unknown_cells": 39988,
+  "note": "Host serial receipt to probe, not radar acquisition latency."
+}

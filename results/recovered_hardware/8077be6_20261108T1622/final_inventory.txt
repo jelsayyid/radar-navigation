@@ -1,0 +1,11 @@
+2026-11-08T16:28:07-05:00
+ubuntu
+aarch64
+9bee6926c19a846af50e3197726adbf625b8291b
+## main...origin/main [ahead 1]
+8077be6a5c1cbf996d914daf03203b3f5c6771ed
+## HEAD (no branch)
+total 0
+lrwxrwxrwx 1 root root 13 Dec 31  1969 usb-ROBOTIS_OpenCR_Virtual_ComPort_in_FS_Mode_FFFFFFFEFFFF-if00 -> ../../ttyACM0
+lrwxrwxrwx 1 root root 13 Nov  8 16:12 usb-Texas_Instruments_XDS110__03.00.00.05__Embed_with_CMSIS-DAP_R2091049-if00 -> ../../ttyACM1
+lrwxrwxrwx 1 root root 13 Nov  8 16:12 usb-Texas_Instruments_XDS110__03.00.00.05__Embed_with_CMSIS-DAP_R2091049-if03 -> ../../ttyACM2

@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radar depth scan</title>
+<style>
+/* Tokens: the depth viewer's (web/viewer.html), plus --free for the seen-free area. */
+.viz-root {
+  color-scheme: light;
+  --surface-1: #fcfcfb;
+  --page: #f9f9f7;
+  --text-primary: #0b0b0b;
+  --text-secondary: #52514e;
+  --text-muted: #898781;
+  --grid: #e1e0d9;
+  --axis: #c3c2b7;
+  --border: rgba(11, 11, 11, 0.10);
+  --wash: rgba(11, 11, 11, 0.05);
+  --free: #efeee9;
+  --series-1: #2a78d6;
+  --status-good: #0ca30c;
+  --status-critical: #d03b3b;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --surface-1: #1a1a19;
+    --page: #0d0d0d;
+    --text-primary: #f0efec;
+    --text-secondary: #c3c2b7;
+    --text-muted: #898781;
+    --grid: #2c2c2a;
+    --axis: #383835;
+    --border: rgba(255, 255, 255, 0.10);
+    --wash: rgba(255, 255, 255, 0.06);
+    --free: #242423;
+    --series-1: #3987e5;
+  }
+}
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --surface-1: #1a1a19; --page: #0d0d0d; --text-primary: #f0efec; --text-secondary: #c3c2b7;
+  --text-muted: #898781; --grid: #2c2c2a; --axis: #383835; --border: rgba(255, 255, 255, 0.10);
+  --wash: rgba(255, 255, 255, 0.06); --free: #242423; --series-1: #3987e5;
+}
+
+* { box-sizing: border-box; }
+body.viz-root {
+  margin: 0; background: var(--page); color: var(--text-primary);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+main { max-width: 980px; margin: 0 auto; padding: 20px 24px 32px; }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px 24px; }
+h1 { font-size: 20px; font-weight: 600; margin: 0; }
+.subtitle { color: var(--text-secondary); margin: 2px 0 16px; }
+.status { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); margin-top: 4px; }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); }
+.status[data-state="live"] .status-dot { background: var(--status-good); }
+.status[data-state="down"] .status-dot { background: var(--status-critical); }
+
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; }
+.tile .label { color: var(--text-secondary); font-size: 13px; }
+.tile .value { font-size: 26px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.tile .sub { color: var(--text-muted); font-size: 12px; }
+
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 16px; }
+.controls .group { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); }
+button {
+  font: inherit; color: var(--text-primary); background: var(--surface-1);
+  border: 1px solid var(--border); border-radius: 8px; padding: 4px 10px; cursor: pointer;
+}
+button:hover { background: var(--wash); }
+button[aria-pressed="true"] { border-color: var(--text-secondary); font-weight: 600; }
+button:focus-visible, canvas:focus-visible, summary:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
+
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin: 0; }
+.card h2 { font-size: 15px; font-weight: 600; margin: 0; }
+.card .caption { color: var(--text-secondary); font-size: 13px; margin: 2px 0 10px; }
+.card canvas { display: block; width: 100%; touch-action: none; }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-top: 10px;
+          color: var(--text-secondary); font-size: 12px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.key { display: inline-block; flex: none; }
+.key.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--series-1); }
+.key.free { width: 14px; height: 10px; border-radius: 2px; background: var(--free); border: 1px solid var(--axis); }
+.key.unknown { width: 16px; border-top: 1px dashed var(--text-muted); }
+.key.robot { width: 14px; height: 10px; border: 1.5px solid var(--text-secondary); border-radius: 1px; }
+.key.ring { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--series-1); }
+
+details { margin-top: 16px; }
+summary { cursor: pointer; color: var(--text-secondary); }
+table { border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+th, td { padding: 3px 14px 3px 0; text-align: left; border-bottom: 1px solid var(--grid); }
+th { color: var(--text-secondary); font-weight: 500; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.note { color: var(--text-muted); font-size: 12px; margin-top: 16px; }
+
+#tooltip {
+  position: fixed; z-index: 10; pointer-events: none; display: none;
+  background: var(--surface-1); color: var(--text-primary);
+  border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14); font-size: 12px; min-width: 170px;
+}
+#tooltip .tv { font-size: 16px; font-weight: 600; }
+#tooltip .tl { color: var(--text-secondary); }
+</style>
+</head>
+<body class="viz-root">
+<main>
+  <div class="head">
+    <div>
+      <h1>Radar depth scan</h1>
+      <p class="subtitle" id="subtitle">radar/depth/scan, seen from above: forward is up, the robot's left is left</p>
+    </div>
+    <span class="status" id="status" data-state="wait" role="status">
+      <span class="status-dot"></span><span id="statusText">Connecting</span>
+    </span>
+  </div>
+
+  <section class="kpis" aria-label="Scan summary">
+    <div class="tile"><div class="label">Nearest obstacle</div><div class="value" id="kNear">–</div><div class="sub" id="kNearSub">from the radar</div></div>
+    <div class="tile"><div class="label">Beams with an obstacle</div><div class="value" id="kBeams">–</div><div class="sub" id="kBeamsSub">free · unknown</div></div>
+    <div class="tile"><div class="label">Scan rate</div><div class="value" id="kRate">–</div><div class="sub">scans arriving at this viewer</div></div>
+    <div class="tile"><div class="label">Age at arrival</div><div class="value" id="kAge">–</div><div class="sub" id="kAgeSub">radar capture to viewer</div></div>
+  </section>
+
+  <div class="controls">
+    <div class="group" role="group" aria-label="View range">View
+      <button data-range="2" aria-pressed="false">2 m</button>
+      <button data-range="4" aria-pressed="true">4 m</button>
+      <button data-range="8" aria-pressed="false">8 m</button>
+    </div>
+    <button id="pause" aria-pressed="false">Pause</button>
+  </div>
+
+  <figure class="card">
+    <h2>Scan, top-down</h2>
+    <p class="caption" id="caption">Each beam's nearest obstacle, and the free space in front of it. Rings every metre from the radar.</p>
+    <canvas id="plot" tabindex="0" role="img" aria-label="Top-down scan plot. Use the left and right arrow keys to read beams."></canvas>
+    <div class="legend">
+      <span><i class="key dot"></i>Obstacle: nearest in its beam</span>
+      <span><i class="key free"></i>Free: seen, no obstacle</span>
+      <span><i class="key unknown"></i>Unknown: no usable return</span>
+      <span><i class="key ring"></i>Nearest obstacle</span>
+      <span><i class="key robot"></i>Robot</span>
+    </div>
+  </figure>
+
+  <details id="tableView">
+    <summary>Beams as a table</summary>
+    <table>
+      <thead><tr><th>Beam</th><th>Bearing (°, left +)</th><th>Range (m)</th><th>State</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </details>
+
+  <p class="note" id="note">Ranges are horizontal distances from the radar, as depth_scan publishes them: the
+    nearest ray in each depth-map column that the obstacle filter keeps, with the range calibration applied.
+    Free beams (+inf) saw floor or far returns but no obstacle; unknown beams (NaN) saw nothing usable.</p>
+</main>
+<div id="tooltip" role="tooltip"></div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const css = (name) => getComputedStyle(document.body).getPropertyValue(name).trim();
+const FONT = '12px system-ui, -apple-system, "Segoe UI", sans-serif';
+const JUMP_M = 0.30;          // adjacent obstacle beams closer than this in range are joined by a line
+const STALE_MS = 2000;
+const S = { scan: null, held: null, seq: 0, boot: null, view: 4, paused: false, hover: -1,
+            lastNew: 0, server: "wait", geo: null };
+
+const deg = (rad) => rad * 180 / Math.PI;
+const fmtM = (r) => r.toFixed(2) + " m";
+const fmtDeg = (rad) => (rad >= 0 ? "+" : "−") + Math.abs(deg(rad)).toFixed(1) + "°";
+const mountOf = (sc) => sc.mount || { x: 0, y: 0, yaw: 0 };
+const bearing = (sc, k) => sc.angle_min + k * sc.angle_increment;
+function beamXY(sc, k, r) {               // base_frame coordinates of beam k at range r
+  const m = mountOf(sc), a = bearing(sc, k) + m.yaw;
+  return [m.x + r * Math.cos(a), m.y + r * Math.sin(a)];
+}
+function stateText(sc, k) {
+  const s = sc.states[k];
+  if (s === "o") return fmtM(sc.ranges[k]);
+  if (s === "f") return "no obstacle within " + sc.range_max.toFixed(2) + " m";
+  return "unknown";
+}
+
+// ---------- layout ----------
+function layout() {
+  const cv = $("plot"), R = S.view;
+  const w = cv.parentElement.clientWidth - 32;
+  const halfW = 0.8 * R + 0.3, ahead = R + 0.15, behind = 0.35;      // metres shown
+  const h = Math.min(w * (ahead + behind) / (2 * halfW), Math.max(320, window.innerHeight * 0.68));
+  const scale = Math.min(w / (2 * halfW), h / (ahead + behind));
+  const dpr = window.devicePixelRatio || 1;
+  cv.style.height = h + "px";
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  S.geo = { w, h, dpr, scale, cx: w / 2, cy: ahead * scale + (h - (ahead + behind) * scale) / 2 };
+}
+const toScreen = ([x, y]) => [S.geo.cx - y * S.geo.scale, S.geo.cy - x * S.geo.scale];
+const toWorld = (px, py) => [(S.geo.cy - py) / S.geo.scale, (S.geo.cx - px) / S.geo.scale];
+
+// ---------- drawing ----------
+function draw() {
+  const cv = $("plot"), g = S.geo, ctx = cv.getContext("2d");
+  ctx.setTransform(g.dpr, 0, 0, g.dpr, 0, 0);
+  ctx.fillStyle = css("--surface-1"); ctx.fillRect(0, 0, g.w, g.h);
+  const sc = S.scan;
+  const m = sc ? mountOf(sc) : { x: 0, y: 0, yaw: 0 };
+  const radar = toScreen([m.x, m.y]);
+  ctx.font = FONT;
+
+  if (sc) {
+    const n = sc.ranges.length, view = S.view * 1.6;   // free/unknown rays drawn past the view edge
+    // free space: radar -> each beam's end (obstacle, or range_max when free, or the radar when unknown)
+    ctx.beginPath(); ctx.moveTo(...radar);
+    for (let k = 0; k < n; k++) {
+      const s = sc.states[k];
+      const r = s === "o" ? sc.ranges[k] : s === "f" ? Math.min(sc.range_max, view) : 0;
+      ctx.lineTo(...toScreen(beamXY(sc, k, r)));
+    }
+    ctx.closePath(); ctx.fillStyle = css("--free"); ctx.fill();
+  }
+
+  // range rings and the field-of-view edges, recessive
+  const a0 = sc ? sc.angle_min + m.yaw : -0.87, a1 = sc ? bearing(sc, sc.ranges.length - 1) + m.yaw : 0.87;
+  const step = S.view <= 2 ? 0.5 : 1;
+  ctx.strokeStyle = css("--grid"); ctx.lineWidth = 1;
+  for (let r = step; r <= S.view + 1e-6; r += step) {
+    ctx.beginPath();
+    // canvas angle of a world bearing b (x up, y left): atan2(-cos b, -sin b)
+    ctx.arc(radar[0], radar[1], r * g.scale, Math.atan2(-Math.cos(a0), -Math.sin(a0)),
+            Math.atan2(-Math.cos(a1), -Math.sin(a1)), true);
+    ctx.stroke();
+    const [lx, ly] = toScreen([m.x + r * Math.cos(a0), m.y + r * Math.sin(a0)]);
+    ctx.fillStyle = css("--text-muted"); ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText((step < 1 ? r.toFixed(1) : r.toFixed(0)) + " m", lx + 6, ly);
+  }
+  for (const a of [a0, a1]) {
+    ctx.beginPath(); ctx.moveTo(...radar);
+    ctx.lineTo(...toScreen([m.x + S.view * Math.cos(a), m.y + S.view * Math.sin(a)])); ctx.stroke();
+  }
+
+  if (sc) {
+    const n = sc.ranges.length;
+    // unknown beams: dashed muted rays
+    ctx.save(); ctx.setLineDash([3, 4]); ctx.strokeStyle = css("--text-muted"); ctx.lineWidth = 1;
+    for (let k = 0; k < n; k++) {
+      if (sc.states[k] !== "u") continue;
+      ctx.beginPath(); ctx.moveTo(...radar); ctx.lineTo(...toScreen(beamXY(sc, k, S.view))); ctx.stroke();
+    }
+    ctx.restore();
+    // obstacles: 2px contour between neighbouring beams at similar range, then the beam ends
+    ctx.strokeStyle = css("--series-1"); ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.lineCap = "round";
+    ctx.beginPath();
+    for (let k = 0; k + 1 < n; k++) {
+      if (sc.states[k] === "o" && sc.states[k + 1] === "o" && Math.abs(sc.ranges[k] - sc.ranges[k + 1]) < JUMP_M) {
+        ctx.moveTo(...toScreen(beamXY(sc, k, sc.ranges[k])));
+        ctx.lineTo(...toScreen(beamXY(sc, k + 1, sc.ranges[k + 1])));
+      }
+    }
+    ctx.stroke();
+    ctx.fillStyle = css("--series-1");
+    for (let k = 0; k < n; k++) {
+      if (sc.states[k] !== "o") continue;
+      const [x, y] = toScreen(beamXY(sc, k, sc.ranges[k]));
+      ctx.beginPath(); ctx.arc(x, y, 2.5, 0, 2 * Math.PI); ctx.fill();
+    }
+  }
+
+  // robot outline and the radar
+  const fp = sc ? sc.footprint : [-0.20, 0.11, -0.16, 0.16];
+  const [p0x, p0y] = toScreen([fp[1], fp[3]]), [p1x, p1y] = toScreen([fp[0], fp[2]]);
+  ctx.strokeStyle = css("--text-secondary"); ctx.lineWidth = 1.5;
+  ctx.strokeRect(p0x, p0y, p1x - p0x, p1y - p0y);
+  ctx.fillStyle = css("--text-primary"); ctx.fillRect(radar[0] - 3, radar[1] - 3, 6, 6);
+
+  if (sc && sc.nearest !== null) {               // nearest obstacle: ring marker + direct label
+    const k = sc.nearest, [x, y] = toScreen(beamXY(sc, k, sc.ranges[k]));
+    ring(ctx, x, y, false);
+    const label = fmtM(sc.ranges[k]), tw = ctx.measureText(label).width;
+    const right = x + 12 + tw < g.w - 4;
+    ctx.lineWidth = 4; ctx.strokeStyle = css("--surface-1"); ctx.textBaseline = "middle";
+    ctx.textAlign = right ? "left" : "right";
+    const lx = right ? x + 11 : x - 11;
+    ctx.strokeText(label, lx, y); ctx.fillStyle = css("--text-primary"); ctx.fillText(label, lx, y);
+  }
+
+  if (sc && S.hover >= 0 && S.hover < sc.ranges.length) {   // hovered beam: its ray and end
+    const k = S.hover, s = sc.states[k];
+    const end = toScreen(beamXY(sc, k, s === "o" ? sc.ranges[k] : S.view));
+    ctx.strokeStyle = css("--text-secondary"); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(...radar); ctx.lineTo(...end); ctx.stroke();
+    if (s === "o") ring(ctx, end[0], end[1], true);
+  }
+}
+
+function ring(ctx, x, y, filled) {               // 8 px+ marker with a 2 px surface ring
+  ctx.beginPath(); ctx.arc(x, y, 7, 0, 2 * Math.PI); ctx.fillStyle = css("--surface-1"); ctx.fill();
+  ctx.beginPath(); ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if (filled) { ctx.fillStyle = css("--series-1"); ctx.fill(); }
+  else { ctx.lineWidth = 2; ctx.strokeStyle = css("--series-1"); ctx.stroke(); }
+}
+
+// ---------- readouts ----------
+function tiles() {
+  const sc = S.scan; if (!sc) return;
+  const n = sc.ranges.length, c = sc.counts;
+  if (sc.nearest !== null) {
+    $("kNear").textContent = fmtM(sc.ranges[sc.nearest]);
+    $("kNearSub").textContent = "at " + fmtDeg(bearing(sc, sc.nearest)) + " (left +), from the radar";
+  } else {
+    $("kNear").textContent = "None"; $("kNearSub").textContent = "within " + sc.range_max.toFixed(2) + " m";
+  }
+  $("kBeams").textContent = c.obstacle + " / " + n;
+  $("kBeamsSub").textContent = "free " + c.free + " · unknown " + c.unknown;
+  $("kRate").textContent = sc.rate_hz ? sc.rate_hz.toFixed(1) + " Hz" : "–";
+  const age = sc.age_s;
+  if (Math.abs(age) < 10) { $("kAge").textContent = Math.round(age * 1000) + " ms"; $("kAgeSub").textContent = "radar capture to viewer"; }
+  else { $("kAge").textContent = "–"; $("kAgeSub").textContent = "stamps " + Math.round(age) + " s off: a recording?"; }
+  $("subtitle").textContent = "radar/depth/scan in " + sc.frame + ", seen from above around " + sc.base_frame +
+    (sc.mount ? "" : " (mount transform not received: radar at the origin)") + ": forward is up, the robot's left is left";
+  $("caption").textContent = "Each beam's nearest obstacle and the free space in front of it, " + n + " beams from " +
+    fmtDeg(sc.angle_min) + " to " + fmtDeg(bearing(sc, n - 1)) + ". Rings every " + (S.view <= 2 ? "0.5 m" : "metre") + " from the radar.";
+  if ($("tableView").open) table();
+}
+
+function table() {
+  const sc = S.scan; if (!sc) return;
+  const name = { o: "obstacle", f: "free", u: "unknown" };
+  const rows = [];
+  for (let k = sc.ranges.length - 1; k >= 0; k--) {         // left to right, as on screen
+    const r = sc.states[k] === "o" ? sc.ranges[k].toFixed(3) : sc.states[k] === "f" ? "+inf" : "NaN";
+    rows.push(`<tr><td class="num">${k}</td><td class="num">${deg(bearing(sc, k)).toFixed(1)}</td>` +
+              `<td class="num">${r}</td><td>${name[sc.states[k]]}</td></tr>`);
+  }
+  $("rows").innerHTML = rows.join("");
+}
+
+function status() {
+  const el = $("status"), now = performance.now();
+  let state = "wait", text;
+  if (S.server === "down") { state = "down"; text = "Viewer server not answering"; }
+  else if (!S.lastNew) text = "Waiting for scans";
+  else if (now - S.lastNew > STALE_MS) text = "No new scan for " + Math.round((now - S.lastNew) / 1000) + " s";
+  else { state = "live"; text = "Live"; }
+  if (S.paused) text += ", paused";
+  el.dataset.state = state; $("statusText").textContent = text;
+}
+
+function tooltip(ev) {
+  const tt = $("tooltip"), sc = S.scan;
+  if (!sc || S.hover < 0) { tt.style.display = "none"; return; }
+  const k = S.hover;
+  tt.innerHTML = `<div class="tv">${stateText(sc, k)}</div>` +
+    `<div class="tl">Beam ${k} of ${sc.ranges.length}, bearing ${fmtDeg(bearing(sc, k))} (left +)</div>`;
+  tt.style.display = "block";
+  const box = $("plot").getBoundingClientRect();
+  let x = ev ? ev.clientX + 14 : box.left + box.width / 2, y = ev ? ev.clientY + 14 : box.top + 14;
+  const r = tt.getBoundingClientRect();
+  if (x + r.width > window.innerWidth - 8) x -= r.width + 28;
+  tt.style.left = x + "px"; tt.style.top = y + "px";
+}
+
+function beamAt(px, py) {                        // the beam under the pointer, or -1
+  const sc = S.scan; if (!sc) return -1;
+  const [x, y] = toWorld(px, py), m = mountOf(sc);
+  const dx = x - m.x, dy = y - m.y;
+  if (Math.hypot(dx, dy) < 0.05) return -1;
+  let b = Math.atan2(dy, dx) - m.yaw;
+  b = Math.atan2(Math.sin(b), Math.cos(b));
+  const k = Math.round((b - sc.angle_min) / sc.angle_increment);
+  return k >= 0 && k < sc.ranges.length ? k : -1;
+}
+
+function render() { draw(); tiles(); status(); }
+
+// ---------- data ----------
+async function poll() {
+  const resync = S.lastNew && performance.now() - S.lastNew > 3000;   // the server may have restarted
+  try {
+    const res = await fetch("/api/scan?after=" + (resync ? 0 : S.seq), { cache: "no-store" });
+    S.server = "up";
+    if (res.status === 200) {
+      const sc = await res.json();
+      if (sc.boot !== S.boot || sc.seq > S.seq) {
+        S.boot = sc.boot; S.seq = sc.seq; S.lastNew = performance.now();
+        if (S.paused) S.held = sc; else { S.scan = sc; render(); }
+      }
+    }
+  } catch (e) { S.server = "down"; }
+  status();
+  setTimeout(poll, 120);
+}
+
+// ---------- controls ----------
+document.querySelectorAll("[data-range]").forEach((b) => b.addEventListener("click", () => {
+  S.view = Number(b.dataset.range);
+  document.querySelectorAll("[data-range]").forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
+  layout(); render();
+}));
+$("pause").addEventListener("click", () => {
+  S.paused = !S.paused; $("pause").setAttribute("aria-pressed", String(S.paused));
+  $("pause").textContent = S.paused ? "Resume" : "Pause";
+  if (!S.paused && S.held) { S.scan = S.held; S.held = null; }
+  render();
+});
+$("tableView").addEventListener("toggle", () => { if ($("tableView").open) table(); });
+const cv = $("plot");
+cv.addEventListener("pointermove", (ev) => {
+  const box = cv.getBoundingClientRect();
+  const k = beamAt(ev.clientX - box.left, ev.clientY - box.top);
+  if (k !== S.hover) { S.hover = k; draw(); }
+  tooltip(ev);
+});
+cv.addEventListener("pointerleave", () => { S.hover = -1; draw(); tooltip(null); });
+cv.addEventListener("keydown", (ev) => {
+  const sc = S.scan; if (!sc) return;
+  if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
+  ev.preventDefault();
+  const n = sc.ranges.length;
+  if (S.hover < 0) S.hover = Math.floor(n / 2);
+  else S.hover = Math.max(0, Math.min(n - 1, S.hover + (ev.key === "ArrowLeft" ? 1 : -1)));   // left = higher bearing
+  draw(); tooltip(null);
+});
+cv.addEventListener("blur", () => { S.hover = -1; draw(); tooltip(null); });
+let laidOutWidth = 0;
+new ResizeObserver(() => {                       // width only: layout() itself changes the card's height
+  const w = cv.parentElement.clientWidth;
+  if (w !== laidOutWidth) { laidOutWidth = w; layout(); draw(); }
+}).observe(cv.parentElement);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => draw());
+
+layout(); render(); poll();
+</script>
+</body>
+</html>
