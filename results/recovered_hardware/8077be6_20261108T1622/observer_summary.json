@@ -1,0 +1,141 @@
+{
+  "elapsed_seconds": 122.47388430799947,
+  "counts": {
+    "source": 695,
+    "status": 1199,
+    "raw": 685,
+    "processed": 685,
+    "metadata": 686,
+    "occupancy": 600
+  },
+  "schemas": {
+    "source": {
+      "frame": "radar_link",
+      "fields": [
+        {
+          "name": "x",
+          "offset": 0,
+          "datatype": 7,
+          "count": 1
+        },
+        {
+          "name": "y",
+          "offset": 4,
+          "datatype": 7,
+          "count": 1
+        },
+        {
+          "name": "z",
+          "offset": 8,
+          "datatype": 7,
+          "count": 1
+        },
+        {
+          "name": "velocity",
+          "offset": 12,
+          "datatype": 7,
+          "count": 1
+        },
+        {
+          "name": "snr",
+          "offset": 16,
+          "datatype": 7,
+          "count": 1
+        },
+        {
+          "name": "noise",
+          "offset": 20,
+          "datatype": 7,
+          "count": 1
+        }
+      ],
+      "point_step": 24,
+      "is_bigendian": false
+    },
+    "raw": {
+      "frame": "radar_link",
+      "fields": [
+        {
+          "name": "x",
+          "offset": 0,
+          "datatype": 7,
+          "count": 1
+        },
+        {
+          "name": "y",
+          "offset": 4,
+          "datatype": 7,
+          "count": 1
+        },
+        {
+          "name": "z",
+          "offset": 8,
+          "datatype": 7,
+          "count": 1
+        },
+        {
+          "name": "doppler",
+          "offset": 12,
+          "datatype": 7,
+          "count": 1
+        }
+      ],
+      "point_step": 16,
+      "is_bigendian": false
+    },
+    "processed": {
+      "frame": "base_footprint",
+      "fields": [
+        {
+          "name": "x",
+          "offset": 0,
+          "datatype": 7,
+          "count": 1
+        },
+        {
+          "name": "y",
+          "offset": 4,
+          "datatype": 7,
+          "count": 1
+        },
+        {
+          "name": "z",
+          "offset": 8,
+          "datatype": 7,
+          "count": 1
+        },
+        {
+          "name": "doppler",
+          "offset": 12,
+          "datatype": 7,
+          "count": 1
+        }
+      ],
+      "point_step": 16,
+      "is_bigendian": false
+    }
+  },
+  "rates": {
+    "source": 10.0215945502761,
+    "raw": 10.000098539274983,
+    "processed": 10.000214176516945,
+    "occupancy": 5.005714762015387
+  },
+  "age_ms": {
+    "source": {
+      "p50": 3.574805,
+      "p95": 8.505325,
+      "max": 263.262912
+    },
+    "raw": {
+      "p50": 16.420821,
+      "p95": 17.638599,
+      "max": 267.500768
+    },
+    "processed": {
+      "p50": 19.050269,
+      "p95": 21.273182,
+      "max": 271.832737
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "main_commit": "ba7650bb30f3449c059f175ad31d2920ab94906e",
+  "tested_runtime_commit": "9463e1cae209d86a89a9d48c88961c60c623584a",
+  "journal_only_difference": true,
+  "installed_journal_matches": true,
+  "serial_ports_unowned": true,
+  "physical_forward_confirmed": true,
+  "floor_movement_authorized": false,
+  "floor_movement_performed": false
+}

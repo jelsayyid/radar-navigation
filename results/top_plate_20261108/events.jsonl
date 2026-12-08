@@ -1,10 +1,10 @@
 {"event": "mount_measurement_received", "unix": 1794176254.2383442, "monotonic": 9833.009299225, "translation_m": [0.15, 0.06, 0.19], "rpy_deg": [0, 0, 0]}
 {"event": "reflector_absence_correction", "unix": 1794176341.3432102, "monotonic": 9920.114155629, "note": "Operator states reflector removed NOW; earlier data may contain reflector and is not a clean baseline. No baseline started yet."}
 {"event": "cloud_started", "unix": 1794176341.3454158, "monotonic": 9920.116359699, "pid": 4592, "command": ["ros2", "launch", "radar_navigation", "cloud.launch.py"]}
-{"event": "driver_started", "unix": 1794176343.355391, "monotonic": 9922.126341168, "pid": 4610, "command": ["ros2", "launch", "awr1843_radar", "radar.launch.py", "mount_file:=/home/tejas/radar_integration_artifacts/top_plate_20261108T1715/radar_mount_top_plate.yaml"]}
+{"event": "driver_started", "unix": 1794176343.355391, "monotonic": 9922.126341168, "pid": 4610, "command": ["ros2", "launch", "awr1843_radar", "radar.launch.py", "mount_file:=~/radar_integration_artifacts/top_plate_20261108T1715/radar_mount_top_plate.yaml"]}
 {"event": "absent_scene_settling_start", "unix": 1794176345.3594646, "monotonic": 9924.130417596}
 {"event": "absent_scene_settling_complete", "unix": 1794176350.3660944, "monotonic": 9929.137045818, "minimum_seconds": 5}
-{"event": "bag_started", "unix": 1794176436.3438103, "monotonic": 10015.114768415, "pid": 4745, "command": ["ros2", "bag", "record", "-o", "/home/tejas/radar_integration_artifacts/top_plate_20261108T1715/experiment_bag", "/radar/points", "/radar_front/points_raw", "/radar_front/points", "/radar_front/metadata", "/radar_front/status", "/radar_front/occupancy", "/tf_static", "/tf"]}
+{"event": "bag_started", "unix": 1794176436.3438103, "monotonic": 10015.114768415, "pid": 4745, "command": ["ros2", "bag", "record", "-o", "~/radar_integration_artifacts/top_plate_20261108T1715/experiment_bag", "/radar/points", "/radar_front/points_raw", "/radar_front/points", "/radar_front/metadata", "/radar_front/status", "/radar_front/occupancy", "/tf_static", "/tf"]}
 {"event": "baseline_begin", "unix": 1794176438.4606946, "monotonic": 10017.23164953}
 {"event": "baseline_end", "unix": 1794176468.607869, "monotonic": 10047.378821981}
 {"event": "target_assembly_placement_ack", "unix": 1794177279.0771098, "monotonic": 10857.848063489, "distance_reference": "unconfirmed", "foil_and_boxes_added_after_baseline": true, "marker_behind_above": true}

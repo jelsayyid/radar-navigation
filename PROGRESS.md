@@ -30,7 +30,7 @@ November 8 stationary target evidence remains valid in the radar-facing frame:
 support boxes sustained occupancy after foil/marker removal; removing all added
 objects yielded unknown-cell expiry at 1.529/1.639 s from fresh evidence. Survey,
 clutter and target dimensions prevent precision foil-accuracy claims. Raw bags
-remain under /home/tejas/radar_integration_artifacts; compact measured evidence is
+remain under ~/radar_integration_artifacts; compact measured evidence is
 committed. Nav2's separate teardown branch was not overwritten or used as a blocker.
 
 ## Historical integration note — 2026-11-08, before Jetson access
@@ -195,7 +195,7 @@ for Jetson deployment after XDS110 is available.
   marker, extended foil surface, survey/tilt uncertainty and multipath remain
   confounders. Exact removal seconds were not observed; report evidence-to-expiry.
 - Saved finalized 285.9 MiB / 1,236.054 s bag, full metrics/logs and plots under
-  /home/tejas/radar_integration_artifacts/top_plate_20261108T1715. Added compact
+  ~/radar_integration_artifacts/top_plate_20261108T1715. Added compact
   results, mount reference and reproducible analysis scripts to this repository.
   All experiment processes stopped; no movement validation claimed.
 
@@ -518,7 +518,7 @@ records no additional physical trial or motion.
   Then corrected an assertion which wrongly excluded RSP's legitimate /tf wheel
   joint updates. RSP and diff_drive_controller on /tf are expected, not duplicate
   odom publishers. Final quantitative retry follows.
-- Artifacts: /home/tejas/radar_integration_artifacts/base_development_20261108T1940;
+- Artifacts: ~/radar_integration_artifacts/base_development_20261108T1940;
   hardware_bag, observations.jsonl, failed first and accepted retry motor runs,
   logs, probes, phase events and visual_repeat preserved. Compact summary/plot
   in results/base_development_20261108; analyze_lifted_test.py reproduces them.
@@ -741,3 +741,34 @@ records no additional physical trial or motion.
   after the operator changed the supply setup. DIP switch SW2 position 5 must be
   SW_CONFIG. Jetson restarted without a clean shutdown around 17:11 (cause not
   established).
+
+### 2026-11-11 — Raw I/Q streaming through the DCA1000 (non-learned baseline, step 1)
+- Project direction: perception from the radar's raw I/Q via the DCA1000EVM, not the on-chip
+  point cloud. Baseline plan: host FFT processing -> range-azimuth CFAR -> PointCloud2 on
+  /radar/points (existing schema) plus a radar LaserScan -> Nav2 obstacle layer with
+  odometry-only localization. This entry covers streaming and spectra only.
+- Added radar_navigation/dca: dca1000.py copied unchanged from radar-bot-navigation 332daf9
+  (DCA1000 commands, UDP frame reassembly, cfg parsing); processing.py (NumPy: range FFT,
+  Doppler FFT, TDM phase correction, calibration hook, 8-element azimuth FFT, bird's-eye
+  projection); driver_node.py (dca1000_driver), launch/dca.launch.py, config/awr1843_raw.cfg
+  (point-cloud profile with lvdsStreamCfg -1 0 1 0 only). Details: docs/DCA1000_STREAMING.md.
+- Nine offline tests added (synthetic targets: range, angle, moving-target Doppler/TDM,
+  calibration, bird's-eye placement; raw-word order; cfg parity). Offline suite 45/45 pass;
+  colcon build passed.
+- Live stationary run, isolated ROS domain 77, 10 s window: raw_iq/spectra/heatmap 10.00 Hz,
+  13638 packets, 0 lost, 0 incomplete frames with the default 416 KB socket buffer
+  (net.core.rmem_max is not persisted on this Jetson); mean processing 45.7 ms/frame; mount
+  TF (0.150, 0.060, 0.190) m; Ctrl+C stopped radar and DCA1000 cleanly, no leftover processes.
+- Angle check: strongest live returns 12-19 dB above their range row, 9-11 of 64 bins within
+  3 dB (expected tapered 8-element beam). On the 2026-11-09 capture the TX0 and TX2 halves
+  agree on target angles; residual inter-half phase mostly +20-30 deg -> calibration needed.
+- Unverified: azimuth sign (angle_sign), Doppler sign, channel calibration, timestamps are
+  host arrival times. No motion commanded. Next: corner-reflector calibration and left/right
+  check, then CFAR detection, /radar/points and /radar/scan.
+
+## 2026-11-21 - base_safety absolute forward cap 0.10 -> 0.15 m/s (operator request)
+- `BaseLease` now refuses max_speed above 0.15 m/s (was 0.10); max_turn stays capped at 0.35 rad/s.
+  Defaults are unchanged (base_watchdog max_speed 0.05, max_turn 0.2), so nothing drives faster unless
+  a launch sets base_watchdog's max_speed: radar_depth_navigation's loop.launch.py (hand-driven
+  mapping drives with drive_teleop) sets 0.15. tests/test_base_safety.py: 4/4.- 2026-11-21 later: raised again to 0.20 m/s on operator request (max_turn still 0.35). Defaults
+  unchanged (0.05 / 0.2). test_base_safety's invalid example is now max_speed 0.25 (0.2 is allowed).

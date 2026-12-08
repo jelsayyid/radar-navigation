@@ -2,8 +2,8 @@
 
 The canonical project is `jelsayyid/radar-navigation`, installed as one
 `radar_navigation` ROS package. The Jetson workspace is
-`/home/tejas/radar_integration_ws`; its historical name does not imply another
-integration repository is required. The old `/home/tejas/radar-bot-navigation`
+`~/radar_integration_ws`; its historical name does not imply another
+integration repository is required. The old `~/radar-bot-navigation`
 checkout and its `ros2_ws` are preserved history and are no longer sourced.
 
 ## Build and launch
@@ -84,7 +84,7 @@ ros2 topic info /radar_front/occupancy --verbose
 ros2 topic echo /radar_front/status
 ros2 run tf2_ros tf2_echo base_footprint radar_link
 ros2 run radar_navigation radar_probe --seconds 30 --output /tmp/radar_metrics.json
-ros2 bag record -o /home/tejas/radar_integration_artifacts/new_trial /radar/points /radar_front/points_raw /radar_front/points /radar_front/metadata /radar_front/status /radar_front/occupancy /tf_static /tf
+ros2 bag record -o ~/radar_integration_artifacts/new_trial /radar/points /radar_front/points_raw /radar_front/points /radar_front/metadata /radar_front/status /radar_front/occupancy /tf_static /tf
 ```
 
 Use a new bag directory every time. Stop the recorder separately with Ctrl+C
@@ -96,9 +96,9 @@ desktop connection; SSH port forwarding alone does not carry DDS.
 
 Raw recordings stay outside Git:
 
-- `/home/tejas/radar_integration_artifacts/8077be6_20261108T1622`: first deployment,
+- `~/radar_integration_artifacts/8077be6_20261108T1622`: first deployment,
   probe and input-stop checks; not a clean surveyed empty-scene baseline.
-- `/home/tejas/radar_integration_artifacts/top_plate_20261108T1715`: phased
+- `~/radar_integration_artifacts/top_plate_20261108T1715`: phased
   physical experiment; `experiment_bag/`, `observations.jsonl`, `events.jsonl`,
   survey, source revisions, graphs, metrics, plots and checksums.
 
@@ -109,8 +109,8 @@ Jetson with the analysis directory unchanged:
 
 ```bash
 share="$(ros2 pkg prefix radar_navigation)/share/radar_navigation"
-python3 "$share/scripts/analyze_spatial_experiment.py" /home/tejas/radar_integration_artifacts/top_plate_20261108T1715
-python3 "$share/scripts/analyze_spatial_expiry.py" /home/tejas/radar_integration_artifacts/top_plate_20261108T1715
+python3 "$share/scripts/analyze_spatial_experiment.py" ~/radar_integration_artifacts/top_plate_20261108T1715
+python3 "$share/scripts/analyze_spatial_expiry.py" ~/radar_integration_artifacts/top_plate_20261108T1715
 ```
 
 These scripts consume phased observer JSONL plus the finalized bag; they are not
@@ -150,5 +150,5 @@ An authorized operator can repeat the real stationary smoke check (it opens the
 radar, records a bag, and stops only its own launch):
 
 ```bash
-python3 "$(ros2 pkg prefix radar_navigation)/share/radar_navigation/scripts/smoke_stationary.py" --seconds 15 --output /home/tejas/radar_integration_artifacts/new_smoke
+python3 "$(ros2 pkg prefix radar_navigation)/share/radar_navigation/scripts/smoke_stationary.py" --seconds 15 --output ~/radar_integration_artifacts/new_smoke
 ```

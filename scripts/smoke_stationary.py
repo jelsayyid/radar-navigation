@@ -87,8 +87,11 @@ def main():
         report['command_publishers']=[p.node_name for p in node.get_publishers_info_by_topic('/cmd_vel')]
         with urllib.request.urlopen('http://127.0.0.1:8765',timeout=3) as response:
             report['viewer_http_status']=response.status
-        if len(pubs)!=1 or len(mounts)!=1 or report['mounts'][0]['translation']!=[.15,.06,.19]:
-            raise RuntimeError('Expected exactly one default top-plate mount')
+        import yaml
+        from ament_index_python.packages import get_package_share_directory
+        mount=yaml.safe_load((Path(get_package_share_directory('radar_navigation'))/'config/radar_mount.yaml').read_text())
+        if len(pubs)!=1 or len(mounts)!=1 or any(abs(a-mount[k])>1e-6 for a,k in zip(report['mounts'][0]['translation'],'xyz')):
+            raise RuntimeError('Expected exactly one radar mount, equal to config/radar_mount.yaml')
         if report['command_publishers']: raise RuntimeError('Unexpected command publisher in smoke environment')
         if not all(report['counts'].get(k,0)>0 and 8<report['rates'][k]<12 for k in ('source','raw','processed')):
             raise RuntimeError('Physical clouds missing or outside smoke rate bounds')

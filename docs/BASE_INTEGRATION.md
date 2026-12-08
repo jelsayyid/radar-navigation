@@ -116,7 +116,7 @@ read-only register diagnostic and refuses an already-owned serial port.
 measurements/plot in `results/base_alignment_20261108/`; initial native tests
 remain in `results/base_development_20261108/`. Raw bag, JSONL, failed/corrected harness runs,
 logs and inspected upstream references stay at:
-`/home/tejas/radar_integration_artifacts/base_development_20261108T1940/`.
+`~/radar_integration_artifacts/base_development_20261108T1940/`.
 Record `/odom /joint_states /sensor_state /tf /tf_static /radar/points
 /radar_front/points /radar_front/occupancy /radar_front/status /radar/cmd_vel_safe
 /base/driver_cmd_vel /base/watchdog_status /radar/enable` for future experiments.

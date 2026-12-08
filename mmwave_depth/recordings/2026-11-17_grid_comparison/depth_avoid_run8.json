@@ -1,0 +1,21 @@
+{
+ "label": "learned depth (avoid_run8 approach)",
+ "start_gap": 1.5400001735975435,
+ "drive_s": 18.0,
+ "at rest before": {
+  "grids": 15,
+  "median_error": 0.0,
+  "grids_too_near": 0,
+  "free_band_cells_median": 0.0,
+  "free_band_cells_max": 0,
+  "grids_with_band_cells": 0
+ },
+ "driving": {
+  "grids": 87,
+  "median_error": -0.004161893639338943,
+  "grids_too_near": 0,
+  "free_band_cells_median": 2.0,
+  "free_band_cells_max": 5,
+  "grids_with_band_cells": 70
+ }
+}

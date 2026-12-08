@@ -1,0 +1,235 @@
+{
+  "navigation_revision": "8077be6a5c1cbf996d914daf03203b3f5c6771ed",
+  "preserved_driver_revision": "9bee6926c19a846af50e3197726adbf625b8291b",
+  "tests": {
+    "build": "PASS",
+    "offline": {
+      "passed": 26,
+      "failed": 0
+    },
+    "required_middleware": {
+      "domain": 89,
+      "passed": 1,
+      "failed": 0
+    }
+  },
+  "physical_domain": 30,
+  "fixed_frame": "base_footprint",
+  "robot_motion_commanded": false,
+  "steady_window_rates": {
+    "source": {
+      "messages": 638,
+      "first_to_last_hz": 9.998696861518994,
+      "interval_seconds": 63.70830207399922
+    },
+    "raw": {
+      "messages": 637,
+      "first_to_last_hz": 10.00012848010978,
+      "interval_seconds": 63.5991828770002
+    },
+    "processed": {
+      "messages": 637,
+      "first_to_last_hz": 10.000214987955218,
+      "interval_seconds": 63.59863270599999
+    },
+    "occupancy": {
+      "messages": 319,
+      "first_to_last_hz": 5.0001379762916445,
+      "interval_seconds": 63.59824499000024
+    }
+  },
+  "probe_30s": {
+    "raw": 278,
+    "processed": 277,
+    "maps": 139,
+    "frame_gaps": null,
+    "frame_resets": null,
+    "seconds": 30.01882368400038,
+    "raw_hz": 9.260855885841062,
+    "processed_hz": 9.22754345459703,
+    "receipt_to_probe_ms_p50": 19.486467,
+    "receipt_to_probe_ms_p95": 21.271235,
+    "occupied_cells": 12,
+    "unknown_cells": 39988,
+    "note": "Host serial receipt to probe, not radar acquisition latency."
+  },
+  "source": {
+    "observed_frames": 695,
+    "empty_frames": 0,
+    "points": 5467,
+    "quality_values": 10934,
+    "finite_quality_values": 10934,
+    "schema": {
+      "kind": "schema",
+      "monotonic": 6670.213220705,
+      "unix": 1794173091.4422832,
+      "topic": "source",
+      "frame": "radar_link",
+      "fields": [
+        {
+          "name": "x",
+          "offset": 0,
+          "datatype": 7,
+          "count": 1
+        },
+        {
+          "name": "y",
+          "offset": 4,
+          "datatype": 7,
+          "count": 1
+        },
+        {
+          "name": "z",
+          "offset": 8,
+          "datatype": 7,
+          "count": 1
+        },
+        {
+          "name": "velocity",
+          "offset": 12,
+          "datatype": 7,
+          "count": 1
+        },
+        {
+          "name": "snr",
+          "offset": 16,
+          "datatype": 7,
+          "count": 1
+        },
+        {
+          "name": "noise",
+          "offset": 20,
+          "datatype": 7,
+          "count": 1
+        }
+      ],
+      "point_step": 24,
+      "is_bigendian": false
+    }
+  },
+  "transform": {
+    "observed": [
+      {
+        "kind": "tf_static",
+        "monotonic": 6669.352072031,
+        "unix": 1794173090.5811336,
+        "parent": "base_footprint",
+        "child": "radar_link",
+        "translation": [
+          0.036,
+          -0.065,
+          0.185
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    ],
+    "dynamic_transforms": 0,
+    "raw_compared_points": 5382,
+    "raw_max_abs_error": 0.0,
+    "processed_compared_points": 6149,
+    "processed_max_4d_match_error": 2.5185542079195753e-07,
+    "comparison": "Each processed point matched to source points from its timestamp or preceding 0.51 s, transformed once by measured mount; accommodates 0.5 s persistence and voxel deduplication. This checks data transformation, not surveyed physical accuracy."
+  },
+  "metadata": {
+    "hardware_frame_counter_available": false,
+    "messages": 686,
+    "quality_values_compared": 10782,
+    "quality_max_abs_error": 0.0
+  },
+  "occupancy": {
+    "resolution_m": 0.10000000149011612,
+    "width": 200,
+    "height": 200,
+    "max_occupied_cells": 66,
+    "final_known_cells": 0,
+    "final_unknown_cells": 40000
+  },
+  "input_stop_test": {
+    "stop_requested": {
+      "event": "acquisition_stop_requested",
+      "pid": 3756,
+      "monotonic": 6739.516799958,
+      "unix": 1794173160.7458596,
+      "reason": "Measure stale health and occupancy expiry after real input stops; no physical removal claimed"
+    },
+    "last_source_receipt_monotonic": 6739.463656025,
+    "last_source_stamp_ns": 1794173160690047212,
+    "first_stale_monotonic": 6740.010269077,
+    "first_all_unknown_monotonic": 6741.152088694,
+    "stale_after_last_source_receipt_s": 0.5466130519998842,
+    "stale_after_last_source_stamp_s": 0.5492844581604004,
+    "all_unknown_after_last_source_receipt_s": 1.688432668999667,
+    "all_unknown_after_last_source_stamp_s": 1.691100835800171,
+    "note": "Actual real-input cessation; not a test of physical reflector removal. Receipt timings include observer dispatch delay."
+  },
+  "surveyed_reflector_validation": {
+    "status": "BLOCKED: operator placement/position/removal confirmation not received",
+    "position_error_m": null,
+    "physical_axis_signs_verified": false,
+    "physical_removal_expiry_s": null
+  },
+  "bag_topics": {
+    "/radar_front/metadata": {
+      "type": "std_msgs/msg/String",
+      "messages": 1230,
+      "first_bag_timestamp_ns": 1794173037779157517,
+      "last_bag_timestamp_ns": 1794173160696155840,
+      "receipt_interval_hz": 9.99861708931784
+    },
+    "/radar_front/occupancy": {
+      "type": "nav_msgs/msg/OccupancyGrid",
+      "messages": 891,
+      "first_bag_timestamp_ns": 1794173034968812884,
+      "last_bag_timestamp_ns": 1794173212965782274,
+      "receipt_interval_hz": 5.000085130943813
+    },
+    "/radar_front/points": {
+      "type": "sensor_msgs/msg/PointCloud2",
+      "messages": 1230,
+      "first_bag_timestamp_ns": 1794173037781266476,
+      "last_bag_timestamp_ns": 1794173160697361788,
+      "receipt_interval_hz": 9.998690544801383
+    },
+    "/radar_front/points_raw": {
+      "type": "sensor_msgs/msg/PointCloud2",
+      "messages": 1230,
+      "first_bag_timestamp_ns": 1794173037777948410,
+      "last_bag_timestamp_ns": 1794173160695728212,
+      "receipt_interval_hz": 9.998553520733237
+    },
+    "/radar_front/status": {
+      "type": "std_msgs/msg/String",
+      "messages": 1783,
+      "first_bag_timestamp_ns": 1794173034836216900,
+      "last_bag_timestamp_ns": 1794173213035412462,
+      "receipt_interval_hz": 10.000045142628027
+    },
+    "/tf_static": {
+      "type": "tf2_msgs/msg/TFMessage",
+      "messages": 1,
+      "first_bag_timestamp_ns": 1794173036615135621,
+      "last_bag_timestamp_ns": 1794173036615135621,
+      "receipt_interval_hz": null
+    },
+    "/radar/points": {
+      "type": "sensor_msgs/msg/PointCloud2",
+      "messages": 1229,
+      "first_bag_timestamp_ns": 1794173037882606916,
+      "last_bag_timestamp_ns": 1794173160691495905,
+      "receipt_interval_hz": 9.99927619335431,
+      "source_header_interval_ms": {
+        "p50": 99.97840049999999,
+        "p95": 110.080724,
+        "max": 264.374897
+      }
+    }
+  },
+  "unpublished_requested_topics": [
+    "/tf"
+  ]
+}

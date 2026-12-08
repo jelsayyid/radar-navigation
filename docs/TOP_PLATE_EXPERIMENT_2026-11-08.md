@@ -15,8 +15,8 @@ not isolated foil accuracy or safe robot movement.
 - Jetson: ubuntu, aarch64, Ubuntu 22.04.5, ROS 2 Humble; physical domain 30.
 - Perception runtime: `8077be6a5c1cbf996d914daf03203b3f5c6771ed`.
 - Preserved driver: `9bee6926c19a846af50e3197726adbf625b8291b` in
-  `/home/tejas/radar-bot-navigation`; no source/config/build changes there.
-- Separate overlay: `/home/tejas/radar_integration_ws`.
+  `~/radar-bot-navigation`; no source/config/build changes there.
+- Separate overlay: `~/radar_integration_ws`.
 - Old calibration `(0.036,-0.065,0.185)` remains in Wenqian's checkout; a copy
   is saved as `radar_mount_previous.yaml` in this experiment.
 - New operator-measured translation `(0.150,0.060,0.190)` m relative to
@@ -141,7 +141,7 @@ removal latency. Unknown is not demonstrated free space.
 
 ## Artifacts and reproduction
 
-Jetson artifact root: `/home/tejas/radar_integration_artifacts/top_plate_20261108T1715`.
+Jetson artifact root: `~/radar_integration_artifacts/top_plate_20261108T1715`.
 Continuous SQLite3 bag: `experiment_bag/`, 1,236.054 s, 285.9 MiB, 67,780 messages.
 Source 12,324; raw/processed/metadata 12,313 each; status 12,343; occupancy 6,173;
 static TF 1. Requested `/tf` had no publisher/messages. Different full-bag topic
@@ -157,10 +157,10 @@ Use the new calibration explicitly on future stationary launches:
 
 ```bash
 source /opt/ros/humble/setup.bash
-source /home/tejas/radar-bot-navigation/ros2_ws/install/setup.bash
-source /home/tejas/radar_integration_ws/install/setup.bash
+source ~/radar-bot-navigation/ros2_ws/install/setup.bash
+source ~/radar_integration_ws/install/setup.bash
 export ROS_DOMAIN_ID=30
-ros2 launch awr1843_radar radar.launch.py mount_file:=/home/tejas/radar_integration_ws/src/radar_navigation/config/radar_mount_top_plate_20261108.yaml
+ros2 launch awr1843_radar radar.launch.py mount_file:=~/radar_integration_ws/src/radar_navigation/config/radar_mount_top_plate_20261108.yaml
 # In a second sourced terminal:
 ros2 launch radar_navigation cloud.launch.py
 ```
@@ -172,8 +172,8 @@ mount, so omitting the explicit override would use the old calibration.
 Reproduce analysis after sourcing the overlay (matplotlib and NumPy required):
 
 ```bash
-python3 scripts/analyze_spatial_experiment.py /home/tejas/radar_integration_artifacts/top_plate_20261108T1715
-python3 scripts/analyze_spatial_expiry.py /home/tejas/radar_integration_artifacts/top_plate_20261108T1715
+python3 scripts/analyze_spatial_experiment.py ~/radar_integration_artifacts/top_plate_20261108T1715
+python3 scripts/analyze_spatial_expiry.py ~/radar_integration_artifacts/top_plate_20261108T1715
 ```
 
 Analysis invariants checked: unique mount publisher, absent command endpoints,

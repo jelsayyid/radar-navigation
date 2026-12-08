@@ -1,0 +1,16 @@
+
+Files:             stationary_bag_0.db3
+Bag size:          37.6 MiB
+Storage id:        sqlite3
+Duration:          178.199195562s
+Start:             Nov  8 2026 16:23:54.836216900 (1794173034.836216900)
+End:               Nov  8 2026 16:26:53.035412462 (1794173213.035412462)
+Messages:          7594
+Topic information: Topic: /radar/points | Type: sensor_msgs/msg/PointCloud2 | Count: 1229 | Serialization Format: cdr
+                   Topic: /tf_static | Type: tf2_msgs/msg/TFMessage | Count: 1 | Serialization Format: cdr
+                   Topic: /radar_front/status | Type: std_msgs/msg/String | Count: 1783 | Serialization Format: cdr
+                   Topic: /radar_front/points_raw | Type: sensor_msgs/msg/PointCloud2 | Count: 1230 | Serialization Format: cdr
+                   Topic: /radar_front/points | Type: sensor_msgs/msg/PointCloud2 | Count: 1230 | Serialization Format: cdr
+                   Topic: /radar_front/occupancy | Type: nav_msgs/msg/OccupancyGrid | Count: 891 | Serialization Format: cdr
+                   Topic: /radar_front/metadata | Type: std_msgs/msg/String | Count: 1230 | Serialization Format: cdr
+

@@ -1,0 +1,142 @@
+{
+  "unix": 1794186208.345778,
+  "mode": "read-only Dynamixel protocol queries; no motor/heartbeat writes",
+  "operator_preparation": "confirmed secured top plate, both wheels lifted, 12V/5A external supply on",
+  "reads": {
+    "model_information": {
+      "address": 2,
+      "bytes": [
+        2,
+        0,
+        0,
+        0
+      ],
+      "communication": 0,
+      "device_error": 0
+    },
+    "firmware_version": {
+      "address": 6,
+      "bytes": [
+        5
+      ],
+      "communication": 0,
+      "device_error": 0
+    },
+    "device_status": {
+      "address": 18,
+      "bytes": [
+        255
+      ],
+      "communication": 0,
+      "device_error": 0
+    },
+    "heartbeat": {
+      "address": 19,
+      "bytes": [
+        0
+      ],
+      "communication": 0,
+      "device_error": 0
+    },
+    "battery": {
+      "address": 42,
+      "bytes": [
+        178,
+        4,
+        0,
+        0,
+        252,
+        32,
+        0,
+        0
+      ],
+      "communication": 0,
+      "device_error": 0
+    },
+    "motor_state": {
+      "address": 120,
+      "bytes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "communication": 0,
+      "device_error": 0
+    },
+    "torque": {
+      "address": 149,
+      "bytes": [
+        0
+      ],
+      "communication": 0,
+      "device_error": 0
+    },
+    "command": {
+      "address": 150,
+      "bytes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "communication": 0,
+      "device_error": 0
+    }
+  },
+  "ping": {
+    "model_number": 20480,
+    "communication": 0,
+    "device_error": 0,
+    "communication_text": "[TxRxResult] Communication success!"
+  },
+  "battery_voltage_v": 12.02,
+  "motor_current_velocity_position": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ]
+}

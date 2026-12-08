@@ -1,0 +1,456 @@
+radar_setups:
+  default:
+  - T:
+    - - 1
+      - 0
+      - 0
+      - -5.58
+    - - 0
+      - 1
+      - 0
+      - 42.77
+    - - 0
+      - 0
+      - 1
+      - 0
+    - - 0
+      - 0
+      - 0
+      - 1
+  - T:
+    - - 0
+      - 1
+      - 0
+      - -63.248
+    - - -1
+      - 0
+      - 0
+      - -20.554
+    - - 0
+      - 0
+      - 1
+      - 0
+    - - 0
+      - 0
+      - 0
+      - 1
+  p45:
+  - T:
+    - - 0.7071067811865476
+      - 0.7071067811865476
+      - 0
+      - -47.5
+    - - -0.7071067811865476
+      - 0.7071067811865476
+      - 0
+      - 80
+    - - 0
+      - 0
+      - 1
+      - 0
+    - - 0
+      - 0
+      - 0
+      - 1
+  - T:
+    - - 0.7071067811865476
+      - -0.7071067811865476
+      - 0
+      - 47.5
+    - - 0.7071067811865476
+      - 0.7071067811865476
+      - 0
+      - 80
+    - - 0
+      - 0
+      - 1
+      - 0
+    - - 0
+      - 0
+      - 0
+      - 1
+  az15:
+  - T:
+    - - -0.9659258262890683
+      - 0
+      - -0.25881904510252074
+      - 0
+    - - 0
+      - -1
+      - 0
+      - -55
+    - - -0.25881904510252074
+      - 0
+      - 0.9659258262890683
+      - 0
+    - - 0
+      - 0
+      - 0
+      - 1
+  - T:
+    - - 0.9659258262890683
+      - 0
+      - -0.25881904510252074
+      - 0
+    - - 0
+      - 1
+      - 0
+      - -55
+    - - 0.25881904510252074
+      - 0
+      - 0.9659258262890683
+      - 0
+    - - 0
+      - 0
+      - 0
+      - 1
+  az15below:
+  - T:
+    - - 1
+      - 0
+      - 0
+      - 0
+    - - 0
+      - 1
+      - 0
+      - 0
+    - - 0
+      - 0
+      - 1
+      - 0
+    - - 0
+      - 0
+      - 0
+      - 1
+  - T:
+    - - 1
+      - 0
+      - 0
+      - 0
+    - - 0
+      - 1
+      - 0
+      - 0
+    - - 0
+      - 0
+      - 1
+      - 0
+    - - 0
+      - 0
+      - 0
+      - 1
+size:
+  d_model: 512
+  d_feedforward: 2048
+  nhead: 8
+  enc_layers: 4
+  dec_layers: 4
+transforms:
+  sample:
+    augmentations:
+      inputs: {}
+      optional:
+        meta: meta
+      output: aug
+      transform:
+        _target_: abstract_dataloader.ext.augment.Augmentations
+        azimuth_flip:
+          _target_: abstract_dataloader.ext.augment.Bernoulli
+          p: 0.5
+        doppler_flip:
+          _target_: abstract_dataloader.ext.augment.Bernoulli
+          p: 0.5
+        radar_scale:
+          _target_: abstract_dataloader.ext.augment.TruncatedLogNormal
+          std: 0.2
+          clip: 2.0
+        radar_phase:
+          _target_: abstract_dataloader.ext.augment.Uniform
+          lower: -3.14159265
+          upper: 3.14159265
+        range_scale:
+          _target_: abstract_dataloader.ext.augment.Uniform
+          lower: 1.0
+          upper: 2.0
+        speed_scale:
+          _target_: abstract_dataloader.ext.augment.TruncatedLogNormal
+          std: 0.2
+          clip: 2.0
+    outputs:
+      spectrum: configured_spectrum
+      occ3d: occ3d
+    rsp:
+      inputs:
+        iq: radar0
+        aug: aug
+      output: spectrum
+      transform:
+        _target_: nrdk.roverd.Spectrum
+        rsp:
+          _target_: xwr.rsp.numpy.AWR1843Boost
+          window: false
+        rep:
+          _target_: xwr.nn.PhaseAngle
+          scale: 1.0e-06
+          transform: sqrt
+    occ3d:
+      inputs:
+        depth: camera
+        radar: spectrum
+        aug: aug
+      output: occ3d
+      transform:
+        _target_: nrdk.roverd.CameraOccupancy3D
+        n_el: 64
+        n_az: 128
+        range_decimate: 4
+        az_min: -0.8796
+        az_max: 0.8796
+        el_min: -0.5969
+        el_max: 0.5969
+        rotation: null
+        translation: null
+    _target_: abstract_dataloader.ext.graph.Transform
+    keep_all: false
+    configuration:
+      inputs:
+        spectrum: spectrum
+        radar_configuration: radar_configuration
+      output: configured_spectrum
+      transform:
+        _target_: nrdk.roverd.transforms.AttachRadarConfiguration
+  _target_: abstract_dataloader.abstract.Pipeline
+  collate:
+    _target_: abstract_dataloader.ext.torch.Collate
+    mode: concat
+sensors:
+  radar0:
+    _partial_: true
+    _target_: roverd.sensors.XWRRadar
+    correction: null
+    past: 0
+    future: 0
+  camera:
+    _partial_: true
+    _target_: nrdk.roverd.CameraDepth
+    key: rng
+    correction: null
+    past: 0
+    future: 0
+    rgb: true
+    rgb_resolution:
+    - 320
+    - 180
+datamodule:
+  traces:
+    train:
+      _target_: grt.radar_configs.select_traces
+      configs: ${radar_configs}
+      setups: ${radar_setups}
+      split: train
+      split_dir: null
+      path: ${meta.dataset}
+    test:
+      _target_: grt.radar_configs.select_traces
+      configs: ${radar_configs}
+      setups: ${radar_setups}
+      split: test
+      split_dir: ${datamodule.traces.train.split_dir}
+      path: ${meta.dataset}
+  _target_: nrdk.roverd.datamodule
+  radar_configs: ${radar_configs}
+  data_root: ${meta.dataset}
+  dataset:
+    _target_: roverd.Dataset.from_config
+    _partial_: true
+    sync:
+      _target_: abstract_dataloader.generic.Next
+      margin:
+      - 1.0
+      - 1.0
+      reference: radar0
+    sensors: ${sensors}
+  batch_size: 32
+  samples: 8
+  num_workers: 16
+  prefetch_factor: 1
+  subsample:
+    val: 16384
+  ptrain: 0.8
+  pval: 0.2
+  vis_frames: null
+model:
+  tokenizer:
+    proj:
+      type: linear
+      per_patch: false
+      bias: false
+    _target_: grt.models.SpectrumTokenizer
+    d_model: ${size.d_model}
+    patch:
+    - 1
+    - 2
+    - 2
+    - 8
+    - 4
+    squeeze:
+    - 2
+    - 3
+    n_channels: 2
+    scale:
+    - 16.0
+    - 16.0
+    - 16.0
+    w_min: 0.2
+    coef: 10000.0
+    positions: nd
+    spectrum_shape:
+    - 1
+    - 64
+    - 2
+    - 8
+    - 256
+    extrinsics_by_config:
+      _target_: grt.radar_configs.select_extrinsics
+      configs: ${radar_configs}
+      setups: ${radar_setups}
+      radar_indices: ${radar_sensor_indices}
+  encoder:
+    _target_: torch.nn.TransformerEncoder
+    encoder_layer:
+      _target_: torch.nn.TransformerEncoderLayer
+      d_model: ${size.d_model}
+      nhead: ${size.nhead}
+      dim_feedforward: ${size.d_feedforward}
+      dropout: 0.1
+      activation: gelu
+      layer_norm_eps: 1.0e-05
+      batch_first: true
+      norm_first: true
+      bias: true
+    num_layers: ${size.enc_layers}
+    enable_nested_tensor: false
+  decoder:
+    occ3d:
+      _target_: nrdk.models.TransformerTensorDecoder
+      decoder_layer:
+        _target_: torch.nn.TransformerDecoderLayer
+        d_model: ${size.d_model}
+        nhead: ${size.nhead}
+        dim_feedforward: ${size.d_feedforward}
+        dropout: 0.1
+        activation: gelu
+        layer_norm_eps: 1.0e-05
+        batch_first: true
+        norm_first: true
+        bias: true
+      d_model: ${size.d_model}
+      num_layers: ${size.dec_layers}
+      shape:
+      - 1
+      - 64
+      - 128
+      - 64
+      scale:
+      - 16.0
+      - 16.0
+      - 16.0
+      - 16.0
+      w_min: 0.2
+      coef: 10000.0
+      patch:
+      - 1
+      - 8
+      - 8
+      - 8
+      out_dim: 0
+  _target_: grt.models.ConfiguredTokenizerEncoderDecoder
+trainer:
+  _target_: lightning.Trainer
+  default_root_dir: ${meta.results}
+  max_steps: -1
+  max_epochs: 10
+  val_check_interval: 0.25
+  precision: bf16-mixed
+  devices: auto
+  accelerator: auto
+  logger:
+    _target_: nrdk.framework.TensorBoardLogger
+    save_dir: ${meta.results}
+    name: ${meta.name}
+    version: ${meta.version}
+  log_every_n_steps: 100
+  callbacks:
+  - _target_: nrdk.framework.PerformanceMonitor
+    name: perf
+  - _target_: lightning.pytorch.callbacks.ModelCheckpoint
+    monitor: loss/val
+    save_top_k: -1
+    save_last: false
+    dirpath: null
+  - _target_: lightning.pytorch.callbacks.EarlyStopping
+    monitor: loss/val
+    min_delta: 0.0
+    patience: 3000
+    mode: min
+  enable_progress_bar: false
+  plugins:
+  - _target_: lightning.fabric.plugins.environments.LightningEnvironment
+objective:
+  _target_: abstract_dataloader.ext.objective.MultiObjective
+  occupancy3d:
+    weight: 1.0
+    y_true: occ3d
+    y_pred: occ3d
+    objective:
+      _target_: nrdk.objectives.Occupancy3D
+      range_weighted: true
+      positive_weight: 64.0
+      mode: spherical
+      use_mask: true
+      az_min: -0.8796
+      az_max: 0.8796
+      el_min: -0.5969
+      el_max: 0.5969
+      vis_config:
+        cols: 8
+        width: 512
+        height: 256
+        cmaps:
+          bev: inferno
+          depth: viridis
+optimizer:
+  _target_: torch.optim.AdamW
+  _partial_: true
+  lr: 0.0001
+  weight_decay: 0.01
+  betas:
+  - 0.9
+  - 0.999
+  eps: 1.0e-08
+scheduler:
+  _target_: torch.optim.lr_scheduler.LinearLR
+  _partial_: true
+  start_factor: 0.01
+  end_factor: 1.0
+  total_iters: 200
+meta:
+  dataset: /path/to/training-data
+  results: /path/to/training-results
+  name: radar0_default_18h
+  version: 32835901
+  resume: null
+  compile: false
+radar_configs:
+- default
+radar_sensor_indices:
+- 0
+aug: {}
+lightningmodule:
+  _target_: nrdk.framework.NRDKLightningModule
+  vis_interval: 1000
+  vis_samples: 16
+  objective: ${objective}
+  model: ${model}
+  optimizer: ${optimizer}
+  scheduler: ${scheduler}

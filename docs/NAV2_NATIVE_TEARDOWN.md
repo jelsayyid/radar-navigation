@@ -21,7 +21,7 @@ No installed ROS library was changed. A separate test-cleanup bug was fixed so
 an assertion failure still closes the Python ROS context and does not cause
 cascading `Context.init() must only be called once` errors in later tests.
 
-Evidence: `/home/tejas/radar_integration_artifacts/consolidation_20261108T1900/`,
+Evidence: `~/radar_integration_artifacts/consolidation_20261108T1900/`,
 including `nav2_debug.log`, `nav2_lifetime_build.log`, `nav2_lifetime_test.log` and
 full middleware runs. Reproduce with:
 

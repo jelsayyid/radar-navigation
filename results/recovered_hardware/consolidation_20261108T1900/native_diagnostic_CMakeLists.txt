@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.10)
+project(costmap_lifetime_check)
+find_package(ament_cmake REQUIRED)
+find_package(rclcpp REQUIRED)
+find_package(nav2_costmap_2d REQUIRED)
+add_executable(costmap_lifetime_check main.cpp)
+ament_target_dependencies(costmap_lifetime_check rclcpp nav2_costmap_2d)

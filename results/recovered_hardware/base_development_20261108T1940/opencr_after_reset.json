@@ -1,0 +1,82 @@
+{
+  "unix": 1794186492.7359207,
+  "mode": "read-only after operator reset",
+  "port": "/dev/ttyACM0",
+  "uptime_ms": {
+    "bytes": [
+      95,
+      142,
+      50,
+      1
+    ],
+    "communication": 0,
+    "error": 0
+  },
+  "debug": {
+    "bytes": [
+      0
+    ],
+    "communication": 0,
+    "error": 0
+  },
+  "device_status": {
+    "bytes": [
+      255
+    ],
+    "communication": 0,
+    "error": 0
+  },
+  "motor_connected": {
+    "bytes": [
+      0
+    ],
+    "communication": 0,
+    "error": 0
+  },
+  "torque": {
+    "bytes": [
+      0
+    ],
+    "communication": 0,
+    "error": 0
+  },
+  "battery": {
+    "bytes": [
+      178,
+      4,
+      0,
+      0
+    ],
+    "communication": 0,
+    "error": 0
+  },
+  "battery_voltage_v": 12.02,
+  "motor_state": {
+    "bytes": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "communication": 0,
+    "error": 0
+  },
+  "velocities_positions": [
+    0,
+    0,
+    0,
+    0
+  ]
+}

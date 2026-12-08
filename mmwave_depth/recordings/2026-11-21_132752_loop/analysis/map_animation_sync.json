@@ -1,0 +1,17 @@
+{
+ "video": "~/mmwave_depth/recordings/2026-11-21_132752_loop/analysis/map_animation.mp4",
+ "fps": 30.0,
+ "size": [
+  1280,
+  610
+ ],
+ "frames": 5702,
+ "duration_s": 190.07,
+ "video_t0_recording_time": 1795285675.699,
+ "video_t0_local": "2026-11-21 13:27:55.699",
+ "robot_first_moves_at_video_s": 12.72,
+ "robot_last_moves_at_video_s": 178.87,
+ "scans": 823,
+ "final_occupied_cells": 4286,
+ "note": "Line up the drive video by its first movement: shift so the robot starts moving at robot_first_moves_at_video_s in this animation."
+}

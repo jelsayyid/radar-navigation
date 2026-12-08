@@ -1,0 +1,2 @@
+/tmp/radar-install-check/install/radar_navigation/lib/python3.10/site-packages/radar_navigation/__init__.py
+/tmp/radar-install-check/install/radar_navigation/lib/python3.10/site-packages/radar_viewer.py

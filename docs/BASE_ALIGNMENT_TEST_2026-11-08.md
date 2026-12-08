@@ -82,7 +82,7 @@ shutdown evidence and commit references. No floor navigation/accuracy is claimed
 
 ## Evidence and next experiment
 
-Root `/home/tejas/radar_integration_artifacts/base_development_20261108T1940/`:
+Root `~/radar_integration_artifacts/base_development_20261108T1940/`:
 `alignment_bag/`, `alignment_observations/`, `isolation2/` and `isolation2_bag/`,
 `corrected_visual1/` (missed), `corrected_visual2/` (operator confirmed),
 `lifted_motor_test_aligned/`, all previous native runs/bags, build/test/launch logs.

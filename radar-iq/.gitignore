@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+.env.*
+*.log
+recordings/
+data/
+*.db3
+*.mcap
+
+*.egg-info/
+build/
+install/
+log/

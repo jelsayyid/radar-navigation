@@ -7,7 +7,7 @@
 ## Inventory baseline (reported November 8, 2026)
 
 Jetson: Ubuntu 22.04.5/aarch64, Humble, domain 30, Python 3.10.
-`/home/tejas/radar-bot-navigation` was clean at local commit
+`~/radar-bot-navigation` was clean at local commit
 `9bee6926c19a846af50e3197726adbf625b8291b`; preserve this commit and ignored
 workspace outputs. It adds the ROS subscriber viewer and is newer than GitHub
 `528bccd`. No radar, viewer, TF, or odometry was running. Only OpenCR enumerated;

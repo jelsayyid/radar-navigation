@@ -1,5 +1,13 @@
 # Radar-facing forward and native TurtleBot coordinates
 
+> **Superseded 2026-11-16.** The radar was moved: it now faces the TurtleBot's own (native)
+> forward, at (0.10, 0.07, 0.19) m in stock axes (`config/radar_mount.yaml`, measured 2026-11-16).
+> `base_coordinates.RADAR_FACES_NATIVE_REAR = False` makes every mapping below the identity and
+> removes the adapter's half-turns. Floor check: with the old mapping a +0.05 m/s "forward" command
+> moved the robot 0.11 m away from the radar's view; after the change it moved 0.110 m toward it,
+> native and canonical odometry equal. The rest of this page describes the 2026-11-08 to
+> 2026-11-15 rear mount; set the switch to True to restore that mapping.
+
 Our canonical `base_footprint` +x points out of the radar antenna face; +y is
 left viewed from behind the radar, +z up. The mount survey remains
 (0.150,0.060,0.190) m with nominal zero radar rotation in that frame.

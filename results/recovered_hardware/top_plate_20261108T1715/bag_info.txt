@@ -1,0 +1,16 @@
+
+Files:             experiment_bag_0.db3
+Bag size:          285.9 MiB
+Storage id:        sqlite3
+Duration:          1236.054242704s
+Start:             Nov  8 2026 17:20:37.758768234 (1794176437.758768234)
+End:               Nov  8 2026 17:41:13.813010938 (1794177673.813010938)
+Messages:          67780
+Topic information: Topic: /radar_front/status | Type: std_msgs/msg/String | Count: 12343 | Serialization Format: cdr
+                   Topic: /radar_front/points_raw | Type: sensor_msgs/msg/PointCloud2 | Count: 12313 | Serialization Format: cdr
+                   Topic: /radar_front/points | Type: sensor_msgs/msg/PointCloud2 | Count: 12313 | Serialization Format: cdr
+                   Topic: /radar_front/occupancy | Type: nav_msgs/msg/OccupancyGrid | Count: 6173 | Serialization Format: cdr
+                   Topic: /radar_front/metadata | Type: std_msgs/msg/String | Count: 12313 | Serialization Format: cdr
+                   Topic: /radar/points | Type: sensor_msgs/msg/PointCloud2 | Count: 12324 | Serialization Format: cdr
+                   Topic: /tf_static | Type: tf2_msgs/msg/TFMessage | Count: 1 | Serialization Format: cdr
+

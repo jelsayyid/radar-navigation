@@ -16,3 +16,18 @@ log/
 
 # raw IQ recordings from dca1000_capture
 captures/
+
+# Large model artifacts and raw experiment payloads (share separately with permission).
+*.onnx
+*.ckpt
+*.pth
+*.pt
+*.npy
+*.npz
+*.bin
+*.bag
+*.mp4
+*.zip
+*.tar.gz
+*.pem
+*.key

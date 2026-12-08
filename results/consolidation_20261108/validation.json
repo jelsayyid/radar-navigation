@@ -69,7 +69,7 @@
         "point_step": 16
       }
     },
-    "driver_prefix": "/home/tejas/radar_integration_ws/install/radar_navigation",
+    "driver_prefix": "~/radar_integration_ws/install/radar_navigation",
     "rates": {
       "processed": 10.000376786006901,
       "source": 10.006271503865456,
@@ -139,7 +139,7 @@
     "bag_exit_code": 0,
     "clean_shutdown": true
   },
-  "artifact_directory": "/home/tejas/radar_integration_artifacts/consolidation_20261108T1900",
+  "artifact_directory": "~/radar_integration_artifacts/consolidation_20261108T1900",
   "movement_commanded": false,
   "source_state": "Physical smoke ran on integration working tree; runtime SHA256 manifest matches the published runtime files. PROGRESS/docs/results were completed afterward."
 }

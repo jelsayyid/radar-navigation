@@ -37,7 +37,7 @@
       "point_step": 16
     }
   },
-  "driver_prefix": "/home/tejas/radar_integration_ws/install/radar_navigation",
+  "driver_prefix": "~/radar_integration_ws/install/radar_navigation",
   "rates": {
     "processed": 10.000376786006901,
     "source": 10.006271503865456,

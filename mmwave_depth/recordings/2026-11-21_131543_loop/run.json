@@ -1,0 +1,10 @@
+{
+ "started": "2026-11-21 13:15:43",
+ "actuate": false,
+ "odom_use_imu": "false",
+ "max_speed": 0.2,
+ "max_turn": 0.35,
+ "record": false,
+ "topics": [],
+ "note": ""
+}
